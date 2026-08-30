@@ -114,7 +114,7 @@ jobs:
       run: |
         python3 buildconfig/build_emscripten_sdl3.py \
           --prefix "$SDL3_PREFIX" \
-          --source-root "$GITHUB_WORKSPACE/sdl" \
+          --source-root "$GITHUB_WORKSPACE/_sdl" \
           --build-root "$SDL3_BUILD_ROOT" \
           --emsdk-root "$SDKROOT/emsdk"
 

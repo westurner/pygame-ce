@@ -57,6 +57,9 @@ WORKDIR /workspaces/pygame-ce
 
 ARG EMSDK_GITREV="main"
 
+#ARG EMSDK_VERSION="latest"
+ARG EMSDK_VERSION="6.0.8"
+
 USER root
 RUN --mount=type=cache,id=emsdk-downloads,target=/home/vscode/.cache/emsdk-downloads,sharing=locked \
     chown -R vscode:vscode /home/vscode/.cache/emsdk-downloads
@@ -66,12 +69,11 @@ RUN --mount=type=cache,id=emsdk-downloads,target=/home/vscode/.cache/emsdk-downl
     cd /home/vscode && \
     (test -e ./emsdk/.git || (rm -rf ./emsdk && git clone https://github.com/emscripten-core/emsdk -b "${EMSDK_GITREV}" --depth=1)) && \
     cd emsdk && \
-    rm -rf downloads && \
     ln -s /home/vscode/.cache/emsdk-downloads downloads && \
-    chmod +x emsdk && \
     git switch "${EMSDK_GITREV}" && \
-    ./emsdk install latest && \
-    ./emsdk activate latest && \
+    EMSDK_QUIET=1 \
+        ./emsdk install "${EMSDK_VERSION}" && \
+    ./emsdk activate "${EMSDK_VERSION}" && \
     curl -sL --retry 5 \
         "https://github.com/pygame-web/python-wasm-sdk/releases/download/$SDK_VERSION/$SDK_ARCHIVE" \
         | tar xvP --use-compress-program=lz4
