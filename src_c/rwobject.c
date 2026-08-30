@@ -429,7 +429,7 @@ _pg_rw_write(SDL_RWops *context, const void *ptr, size_t size, size_t num)
             *status = SDL_IO_STATUS_ERROR;
         }
 #endif
-    retval = 0;
+        retval = 0;
         goto end;
     }
 
@@ -652,7 +652,7 @@ _pg_rw_read(SDL_RWops *context, void *ptr, size_t size, size_t maxnum)
             *status = SDL_IO_STATUS_ERROR;
         }
 #endif
-    retval = 0;
+        retval = 0;
         goto end;
     }
 
@@ -665,7 +665,7 @@ _pg_rw_read(SDL_RWops *context, void *ptr, size_t size, size_t maxnum)
             *status = SDL_IO_STATUS_ERROR;
         }
 #endif
-    retval = 0;
+        retval = 0;
         goto end;
     }
 
@@ -677,7 +677,7 @@ _pg_rw_read(SDL_RWops *context, void *ptr, size_t size, size_t maxnum)
             *status = SDL_IO_STATUS_ERROR;
         }
 #endif
-    retval = 0;
+        retval = 0;
         goto end;
     }
     if (retval > 0) {

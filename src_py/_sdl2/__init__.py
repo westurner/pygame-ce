@@ -1,9 +1,7 @@
 from pygame.base import get_sdl_version
 
 if get_sdl_version()[0] >= 3:
-    raise ImportError(
-        "pygame._sdl2 is only available when pygame is built with SDL2"
-    )
+    raise ImportError("pygame._sdl2 is only available when pygame is built with SDL2")
 
 
 if __import__("sys").platform not in ("wasi", "emscripten"):

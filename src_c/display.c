@@ -461,13 +461,13 @@ pg_GetVideoInfo(pg_VideoInfo *info)
     }
     else {
 #ifdef PG_SDL3
-    SDL_DisplayID primary_display = SDL_GetPrimaryDisplay();
-    if ((mode_ptr = SDL_GetCurrentDisplayMode(primary_display))) {
+        SDL_DisplayID primary_display = SDL_GetPrimaryDisplay();
+        if ((mode_ptr = SDL_GetCurrentDisplayMode(primary_display))) {
             info->current_w = mode_ptr->w;
             info->current_h = mode_ptr->h;
             formatenum = mode_ptr->format;
         }
-    else if ((mode_ptr = SDL_GetDesktopDisplayMode(primary_display))) {
+        else if ((mode_ptr = SDL_GetDesktopDisplayMode(primary_display))) {
             info->current_w = mode_ptr->w;
             info->current_h = mode_ptr->h;
             formatenum = mode_ptr->format;
@@ -1247,14 +1247,14 @@ pg_set_mode(PyObject *self, PyObject *arg, PyObject *kwds)
 
     if (scale_env != NULL) {
         flags |= PGS_SCALED;
-    #ifndef PG_SDL3
+#ifndef PG_SDL3
         if (strcmp(scale_env, "photo") == 0) {
             SDL_SetHintWithPriority(SDL_HINT_RENDER_SCALE_QUALITY, "best",
                                     SDL_HINT_NORMAL);
         }
-    #else
+#else
         (void)scale_env;
-    #endif
+#endif
     }
 
     if (size != NULL) {
@@ -1587,7 +1587,8 @@ pg_set_mode(PyObject *self, PyObject *arg, PyObject *kwds)
                             SDL_DestroyProperties(props);
                             props = 0;
                             SDL_SetError(
-                                "SDL_WINDOWID is unsupported by the active SDL3 video driver");
+                                "SDL_WINDOWID is unsupported by the active "
+                                "SDL3 video driver");
                         }
                     }
                     if (props) {
@@ -2105,7 +2106,8 @@ pg_mode_ok(PyObject *self, PyObject *args, PyObject *kwds)
         if (!(flags & PGS_FULLSCREEN)) {
             closest = *desktop_mode;
         }
-        else if (desired.w == desktop_mode->w && desired.h == desktop_mode->h) {
+        else if (desired.w == desktop_mode->w &&
+                 desired.h == desktop_mode->h) {
             closest = *desktop_mode;
         }
         else {
@@ -2215,7 +2217,7 @@ pg_list_modes(PyObject *self, PyObject *args, PyObject *kwds)
 
     for (i = 0; i < nummodes; i++) {
 #ifdef PG_SDL3
-    mode = modes ? *modes[i] : *desktop_mode;
+        mode = modes ? *modes[i] : *desktop_mode;
 #else
         if (SDL_GetDisplayMode(display_index, i, &mode) < 0) {
             Py_DECREF(list);

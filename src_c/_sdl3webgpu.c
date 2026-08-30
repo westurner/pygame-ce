@@ -31,8 +31,8 @@ pg_sdl3webgpu_get_surface(PyObject *self, PyObject *args)
     if (PyErr_Occurred()) {
         return NULL;
     }
-    window_pointer_object = PyObject_CallMethod(
-        window_object, "_get_sdl_window_pointer", NULL);
+    window_pointer_object =
+        PyObject_CallMethod(window_object, "_get_sdl_window_pointer", NULL);
     if (!window_pointer_object) {
         return NULL;
     }

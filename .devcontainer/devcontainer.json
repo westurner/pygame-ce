@@ -9,15 +9,18 @@
     "--net=host",
 
     "--gpus=all",
-    "--device", "/dev/dri:/dev/dri",
+    "--device",
+    "/dev/dri:/dev/dri",
 
-    "-e", "DISPLAY",
+    "-e",
+    "DISPLAY",
     //"-e", "SDL_AUDIODRIVER=dummy",
 
     // Skip hardware OpenGL and do Software-only OpenGL
     //"-e", "LIBGL_ALWAYS_SOFTWARE=1",
 
-    "-e", "NVIDIA_DRIVER_CAPABILITIES=compute,graphics,utility,video",
+    "-e",
+    "NVIDIA_DRIVER_CAPABILITIES=compute,graphics,utility,video",
 
     "-v",
     "/tmp/.X11-unix:/tmp/.X11-unix:rw",

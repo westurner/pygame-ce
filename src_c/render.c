@@ -74,10 +74,10 @@ static PyTypeObject pgImage_Type;
     }
 
 #ifdef PG_SDL3
-#define SET_VERTEX_COLOR(vertex, texture_mods, vertex_mods)       \
-    vertex.color.r = texture_mods[0] * vertex_mods[0] / 255.0f;  \
-    vertex.color.g = texture_mods[1] * vertex_mods[1] / 255.0f;  \
-    vertex.color.b = texture_mods[2] * vertex_mods[2] / 255.0f;  \
+#define SET_VERTEX_COLOR(vertex, texture_mods, vertex_mods)     \
+    vertex.color.r = texture_mods[0] * vertex_mods[0] / 255.0f; \
+    vertex.color.g = texture_mods[1] * vertex_mods[1] / 255.0f; \
+    vertex.color.b = texture_mods[2] * vertex_mods[2] / 255.0f; \
     vertex.color.a = texture_mods[3] * vertex_mods[3] / 255.0f;
 #else
 #define SET_VERTEX_COLOR(vertex, texture_mods, vertex_mods)     \
@@ -149,8 +149,8 @@ renderer_draw_line(pgRendererObject *self, PyObject *args, PyObject *kwargs)
     }
     PARSE_POINT(start, start_pos.x, start_pos.y, "p1")
     PARSE_POINT(end, end_pos.x, end_pos.y, "p2")
-    RENDERER_ERROR_CHECK(RENDER_DRAW_LINE(
-        self->renderer, start_pos.x, start_pos.y, end_pos.x, end_pos.y))
+    RENDERER_ERROR_CHECK(RENDER_DRAW_LINE(self->renderer, start_pos.x,
+                                          start_pos.y, end_pos.x, end_pos.y))
     Py_RETURN_NONE;
 }
 
@@ -221,9 +221,9 @@ renderer_fill_triangle(pgRendererObject *self, PyObject *args,
     PARSE_POINT(p3, vertices[2].position.x, vertices[2].position.y, "p3")
 #ifdef PG_SDL3
     Uint8 draw_color[4];
-    RENDERER_ERROR_CHECK(SDL_GetRenderDrawColor(
-        self->renderer, &draw_color[0], &draw_color[1], &draw_color[2],
-        &draw_color[3]))
+    RENDERER_ERROR_CHECK(SDL_GetRenderDrawColor(self->renderer, &draw_color[0],
+                                                &draw_color[1], &draw_color[2],
+                                                &draw_color[3]))
     vertices[0].color.r = draw_color[0] / 255.0f;
     vertices[0].color.g = draw_color[1] / 255.0f;
     vertices[0].color.b = draw_color[2] / 255.0f;
@@ -275,9 +275,9 @@ renderer_fill_quad(pgRendererObject *self, PyObject *args, PyObject *kwargs)
     PARSE_POINT(p4, vertices[3].position.x, vertices[3].position.y, "p4")
 #ifdef PG_SDL3
     Uint8 draw_color[4];
-    RENDERER_ERROR_CHECK(SDL_GetRenderDrawColor(
-        self->renderer, &draw_color[0], &draw_color[1], &draw_color[2],
-        &draw_color[3]))
+    RENDERER_ERROR_CHECK(SDL_GetRenderDrawColor(self->renderer, &draw_color[0],
+                                                &draw_color[1], &draw_color[2],
+                                                &draw_color[3]))
     vertices[0].color.r = draw_color[0] / 255.0f;
     vertices[0].color.g = draw_color[1] / 255.0f;
     vertices[0].color.b = draw_color[2] / 255.0f;
@@ -414,7 +414,8 @@ renderer_to_surface(pgRendererObject *self, PyObject *args, PyObject *kwargs)
 #endif
     }
 #ifdef PG_SDL3
-    SDL_Surface *read_surface = SDL_RenderReadPixels(self->renderer, areaparam);
+    SDL_Surface *read_surface =
+        SDL_RenderReadPixels(self->renderer, areaparam);
     if (read_surface == NULL) {
         if (Py_IsNone(surfobj)) {
             return RAISE(pgExc_SDLError, SDL_GetError());
@@ -540,7 +541,8 @@ renderer_set_logical_size(pgRendererObject *self, PyObject *arg, void *closure)
     RENDERER_PROPERTY_ERROR_CHECK(SDL_SetRenderLogicalPresentation(
         self->renderer, w, h, SDL_LOGICAL_PRESENTATION_STRETCH))
 #else
-    RENDERER_PROPERTY_ERROR_CHECK(SDL_RenderSetLogicalSize(self->renderer, w, h))
+    RENDERER_PROPERTY_ERROR_CHECK(
+        SDL_RenderSetLogicalSize(self->renderer, w, h))
 #endif
     return 0;
 }
@@ -709,9 +711,9 @@ renderer_init(pgRendererObject *self, PyObject *args, PyObject *kwargs)
         (renderer_name != NULL &&
          !SDL_SetStringProperty(props, SDL_PROP_RENDERER_CREATE_NAME_STRING,
                                 renderer_name)) ||
-        (vsync && !SDL_SetNumberProperty(
-                      props, SDL_PROP_RENDERER_CREATE_PRESENT_VSYNC_NUMBER,
-                      vsync))) {
+        (vsync &&
+         !SDL_SetNumberProperty(
+             props, SDL_PROP_RENDERER_CREATE_PRESENT_VSYNC_NUMBER, vsync))) {
         if (props != 0) {
             SDL_DestroyProperties(props);
         }
@@ -885,8 +887,7 @@ texture_draw(pgTextureObject *self, PyObject *args, PyObject *kwargs)
         srcfrectptr = &srcfrect;
     }
     RENDERER_ERROR_CHECK(SDL_RenderTextureRotated(
-        self->renderer->renderer, self->texture, srcfrectptr,
-        dstrectptr,
+        self->renderer->renderer, self->texture, srcfrectptr, dstrectptr,
         angle, originptr, flip))
 #else
     RENDERER_ERROR_CHECK(SDL_RenderCopyExF(self->renderer->renderer,
@@ -1097,8 +1098,8 @@ texture_update(pgTextureObject *self, PyObject *args, PyObject *kwargs)
     }
 #ifdef PG_SDL3
     SDL_PropertiesID texture_props = SDL_GetTextureProperties(self->texture);
-    format = (Uint32)SDL_GetNumberProperty(
-        texture_props, SDL_PROP_TEXTURE_FORMAT_NUMBER, 0);
+    format = (Uint32)SDL_GetNumberProperty(texture_props,
+                                           SDL_PROP_TEXTURE_FORMAT_NUMBER, 0);
 #else
     RENDERER_ERROR_CHECK(
         SDL_QueryTexture(self->texture, &format, NULL, NULL, NULL))

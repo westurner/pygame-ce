@@ -51,9 +51,11 @@ typedef struct {
 /* ----- Defines for pixel clipping tests */
 
 #define clip_xmin(surface) GFX_CLIP_RECT(surface).x
-#define clip_xmax(surface) GFX_CLIP_RECT(surface).x + GFX_CLIP_RECT(surface).w - 1
+#define clip_xmax(surface) \
+    GFX_CLIP_RECT(surface).x + GFX_CLIP_RECT(surface).w - 1
 #define clip_ymin(surface) GFX_CLIP_RECT(surface).y
-#define clip_ymax(surface) GFX_CLIP_RECT(surface).y + GFX_CLIP_RECT(surface).h - 1
+#define clip_ymax(surface) \
+    GFX_CLIP_RECT(surface).y + GFX_CLIP_RECT(surface).h - 1
 
 /*!
 \brief Internal pixel drawing - fast, no blending, no locking, clipping.
@@ -305,8 +307,8 @@ _putPixelAlpha(SDL_Surface *dst, Sint16 x, Sint16 y, Uint32 color, Uint8 alpha)
                     dG = dG + ((sG - dG) * alpha >> 8);
                     dB = dB + ((sB - dB) * alpha >> 8);
 
-                    *pixel = GFX_MapRGBFormat(format, SDL_GetSurfacePalette(dst),
-                                              dR, dG, dB);
+                    *pixel = GFX_MapRGBFormat(
+                        format, SDL_GetSurfacePalette(dst), dR, dG, dB);
                 }
             } break;
 
@@ -617,8 +619,8 @@ _filledRectAlpha(SDL_Surface *dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2,
                     dG = dG + ((sG - dG) * alpha >> 8);
                     dB = dB + ((sB - dB) * alpha >> 8);
 
-                    *pixel = GFX_MapRGBFormat(format, SDL_GetSurfacePalette(dst),
-                                              dR, dG, dB);
+                    *pixel = GFX_MapRGBFormat(
+                        format, SDL_GetSurfacePalette(dst), dR, dG, dB);
                 }
             }
         } break;
@@ -1261,12 +1263,12 @@ hlineColor(SDL_Surface *dst, Sint16 x1, Sint16 x2, Sint16 y, Uint32 color)
          */
         colorptr = (Uint8 *)&color;
         if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
-            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1],
-                                colorptr[2], colorptr[3]);
+            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1], colorptr[2],
+                                colorptr[3]);
         }
         else {
-            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2],
-                                colorptr[1], colorptr[0]);
+            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2], colorptr[1],
+                                colorptr[0]);
         }
 
         /*
@@ -1456,12 +1458,12 @@ vlineColor(SDL_Surface *dst, Sint16 x, Sint16 y1, Sint16 y2, Uint32 color)
          */
         colorptr = (Uint8 *)&color;
         if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
-            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1],
-                                colorptr[2], colorptr[3]);
+            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1], colorptr[2],
+                                colorptr[3]);
         }
         else {
-            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2],
-                                colorptr[1], colorptr[0]);
+            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2], colorptr[1],
+                                colorptr[0]);
         }
 
         /*
@@ -2237,12 +2239,12 @@ boxColor(SDL_Surface *dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2,
          */
         colorptr = (Uint8 *)&color;
         if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
-            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1],
-                                colorptr[2], colorptr[3]);
+            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1], colorptr[2],
+                                colorptr[3]);
         }
         else {
-            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2],
-                                colorptr[1], colorptr[0]);
+            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2], colorptr[1],
+                                colorptr[0]);
         }
 
         /*
@@ -2444,12 +2446,12 @@ lineColor(SDL_Surface *dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2,
          */
         colorptr = (Uint8 *)&color;
         if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
-            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1],
-                                colorptr[2], colorptr[3]);
+            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1], colorptr[2],
+                                colorptr[3]);
         }
         else {
-            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2],
-                                colorptr[1], colorptr[0]);
+            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2], colorptr[1],
+                                colorptr[0]);
         }
 
         /*
@@ -3002,12 +3004,12 @@ circleColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rad, Uint32 color)
          */
         colorptr = (Uint8 *)&color;
         if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
-            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1],
-                                colorptr[2], colorptr[3]);
+            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1], colorptr[2],
+                                colorptr[3]);
         }
         else {
-            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2],
-                                colorptr[1], colorptr[0]);
+            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2], colorptr[1],
+                                colorptr[0]);
         }
 
         /*
@@ -3402,12 +3404,12 @@ arcColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rad, Sint16 start,
          */
         colorptr = (Uint8 *)&color;
         if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
-            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1],
-                                colorptr[2], colorptr[3]);
+            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1], colorptr[2],
+                                colorptr[3]);
         }
         else {
-            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2],
-                                colorptr[1], colorptr[0]);
+            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2], colorptr[1],
+                                colorptr[0]);
         }
 
         /*
@@ -3982,12 +3984,12 @@ ellipseColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rx, Sint16 ry,
          */
         colorptr = (Uint8 *)&color;
         if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
-            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1],
-                                colorptr[2], colorptr[3]);
+            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1], colorptr[2],
+                                colorptr[3]);
         }
         else {
-            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2],
-                                colorptr[1], colorptr[0]);
+            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2], colorptr[1],
+                                colorptr[0]);
         }
 
         if (rx > ry) {

@@ -1765,8 +1765,9 @@ SaveTGA_RW(SDL_Surface *surface, SDL_RWops *out, int rle)
     SETLE16(h.height, surface->h);
     h.flags = TGA_ORIGIN_UPPER | (alpha ? 8 : 0);
 
-    if (PG_WriteIO(out, &h, sizeof(h)) != sizeof(h))
+    if (PG_WriteIO(out, &h, sizeof(h)) != sizeof(h)) {
         return -1;
+    }
 
     if (h.has_cmap) {
         int i;
@@ -1777,8 +1778,9 @@ SaveTGA_RW(SDL_Surface *surface, SDL_RWops *out, int rle)
             entry[2] = surf_palette->colors[i].r;
             entry[3] = ((unsigned)i == surf_colorkey) ? 0 : 0xff;
             if (PG_WriteIO(out, entry, h.cmap_bits >> 3) !=
-                (size_t)(h.cmap_bits >> 3))
+                (size_t)(h.cmap_bits >> 3)) {
                 return -1;
+            }
         }
     }
 
