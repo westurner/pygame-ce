@@ -77,6 +77,8 @@ def configure_and_install(
         "-DCMAKE_INSTALL_LIBDIR=lib",
         "-DBUILD_SHARED_LIBS=OFF",
         "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
+        "-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -c <SOURCE> -o <OBJECT>",
+        "-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -c <SOURCE> -o <OBJECT>",
         f"-DCMAKE_PREFIX_PATH={cmake_prefix_path}",
         f"-DSDL3_DIR={prefix / 'lib' / 'cmake' / 'SDL3'}",
         *options,

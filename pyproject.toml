@@ -124,6 +124,7 @@ setup-args = [
     "-Dvsenv=true",
     "-Derror_docs_missing=true",
     "-Dsdl_api=3",
+    "-Demscripten_sdl_root=/tmp/pygame-sdl3-pyodide",
 ]
 
 # cibuildwheel 4.0 now uses delvewheel to try to fix up Windows wheels with DLLs, which fails
