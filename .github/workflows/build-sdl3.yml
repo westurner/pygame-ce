@@ -97,7 +97,7 @@ jobs:
     - name: Install SDL3
       if: matrix.os != 'windows-latest'
       run: |
-        git clone --branch release-${SDL_VERSION} --depth 1 https://github.com/libsdl-org/SDL
+        git clone --branch release-${SDL_VERSION} --depth 1 https://github.com/libsdl-org/SDL SDL
         cd SDL
         mkdir build
         cd build
@@ -108,7 +108,7 @@ jobs:
     - name: Install SDL3_image
       if: matrix.os != 'windows-latest'
       run: |
-        git clone --branch release-${SDL_IMAGE_VERSION} --depth 1 https://github.com/libsdl-org/SDL_image
+        git clone --branch release-${SDL_IMAGE_VERSION} --depth 1 https://github.com/libsdl-org/SDL_image SDL_image
         cd SDL_image
         mkdir build
         cd build
@@ -119,7 +119,7 @@ jobs:
     - name: Install SDL3_ttf
       if: matrix.os != 'windows-latest'
       run: |
-        git clone --branch release-${SDL_TTF_VERSION} --depth 1 https://github.com/libsdl-org/SDL_ttf
+        git clone --branch release-${SDL_TTF_VERSION} --depth 1 https://github.com/libsdl-org/SDL_ttf SDL_ttf
         cd SDL_ttf
         mkdir build
         cd build
@@ -130,7 +130,7 @@ jobs:
     - name: Install SDL3_mixer
       if: matrix.os != 'windows-latest'
       run: |
-        git clone --branch release-${SDL_MIXER_VERSION} --depth 1 https://github.com/libsdl-org/SDL_mixer
+        git clone --branch release-${SDL_MIXER_VERSION} --depth 1 https://github.com/libsdl-org/SDL_mixer SDL_mixer
         cd SDL_mixer
         mkdir build
         cd build
@@ -148,22 +148,11 @@ jobs:
     - name: Build and inspect SDL3 wheel
       run: |
         python3 dev.py build --sdl3 --wheel
-        python3 - <<'PY'
-        import glob, re, zipfile
-        wheel_path = glob.glob('dist/*.whl')
-        assert len(wheel_path) == 1, f'expected one wheel, found {wheel_path}'
-        names = zipfile.ZipFile(wheel_path[0]).namelist()
-        runtime_pattern = re.compile(r'\.(?:dll|dylib|so)(?:\.\d+(?:\.\d+)*)?$', re.IGNORECASE)
-        assert not any(
-          runtime_pattern.search(name) and name.rsplit('/', 1)[-1].lower().startswith(('sdl2', 'libsdl2'))
-          for name in names
-        ), 'SDL2 runtime artifact found in SDL3 wheel'
-        print(f'inspected {wheel_path[0]}')
-        print('\n'.join(name for name in names if 'SDL3' in name or 'pygame' in name))
-        PY
+        python3 -c "import glob, re, zipfile; wheel_path = glob.glob('dist/*.whl'); assert len(wheel_path) == 1, f'expected one wheel, found {wheel_path}'; names = zipfile.ZipFile(wheel_path[0]).namelist(); runtime_pattern = re.compile(r'\.(?:dll|dylib|so)(?:\.\d+(?:\.\d+)*)?$', re.IGNORECASE); assert not any(runtime_pattern.search(name) and name.rsplit('/', 1)[-1].lower().startswith(('sdl2', 'libsdl2')) for name in names), 'SDL2 runtime artifact found in SDL3 wheel'; print(f'inspected {wheel_path[0]}'); print('\\n'.join(name for name in names if 'SDL3' in name or 'pygame' in name))"
 
     - name: Run tests
       env:
         SDL_VIDEODRIVER: "dummy"
+        SDL_RENDER_DRIVER: "software"
         SDL_AUDIODRIVER: "disk"
       run: python3 -m pygame.tests -v --exclude opengl,music,timing --time_out 300
