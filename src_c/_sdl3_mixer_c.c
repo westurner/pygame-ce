@@ -1643,7 +1643,7 @@ static PyMethodDef _mixer_methods[] = {
 // ***************************************************************************
 
 int
-pg_audio_exec(PyObject *module)
+pg_mixer_exec(PyObject *module)
 {
     /*imported needed apis*/
     import_pygame_base();
@@ -1722,14 +1722,14 @@ pg_mixer_clear(PyObject *module)
 static void
 pg_mixer_free(void *module)
 {
-    // allow pg_audio_exec to omit calling pg_audio_clear on error
+    // allow pg_mixer_exec to omit calling pg_mixer_clear on error
     (void)pg_mixer_clear((PyObject *)module);
 }
 
 MODINIT_DEFINE(_sdl3_mixer_c)
 {
     static PyModuleDef_Slot mixer_slots[] = {
-        {Py_mod_exec, &pg_audio_exec},
+        {Py_mod_exec, &pg_mixer_exec},
 #if PY_VERSION_HEX >= 0x030c0000
         {Py_mod_multiple_interpreters,
          Py_MOD_MULTIPLE_INTERPRETERS_NOT_SUPPORTED},  // TODO: see if this can

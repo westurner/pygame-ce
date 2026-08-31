@@ -157,6 +157,7 @@ if plat.startswith('emscripten') and sdl_api == 3
     endif
     wasm_sdl_dir = meson.current_source_dir() / wasm_sdl_root
     wasm_sdl_include = include_directories(wasm_sdl_dir / 'include')
+    wasm_freetype_include = include_directories(wasm_sdl_dir / 'include' / 'freetype2')
     wasm_sdl_link = ['-L@0@'.format(wasm_sdl_dir / 'lib')]
     webgl_flags = ['-sMIN_WEBGL_VERSION=1', '-sMAX_WEBGL_VERSION=2']
     add_global_arguments(webgl_flags, language: 'c')
@@ -177,8 +178,8 @@ if plat.startswith('emscripten') and sdl_api == 3
         link_args: wasm_sdl_link + ['-lSDL3_mixer'],
     )
     freetype_dep = declare_dependency(
-        include_directories: wasm_sdl_include,
-        link_args: wasm_sdl_link + ['-lfreetype', '-lharfbuzz', '-lplutosvg', '-lplutovg']
+        include_directories: [wasm_sdl_include, wasm_freetype_include],
+        link_args: wasm_sdl_link
     )
     sdl_ttf_dep = declare_dependency(
         include_directories: wasm_sdl_include,

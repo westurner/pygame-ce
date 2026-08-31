@@ -69,13 +69,37 @@ def prepare_source(source_dir, paths=()):
         )
 
 
+def disable_webp_simd_sources(source_dir):
+    cmake_file = source_dir / "external" / "libwebp" / "CMakeLists.txt"
+    if not cmake_file.is_file():
+        return
+    contents = cmake_file.read_text()
+    source_list = "parse_makefile_am(${CMAKE_CURRENT_SOURCE_DIR}/sharpyuv \"WEBP_SHARPYUV_SRCS\" \"\")"
+    source_list_end = "add_library(sharpyuv STATIC ${WEBP_SHARPYUV_SRCS})"
+    start = contents.find(source_list)
+    end = contents.find(source_list_end, start)
+    if start == -1 or end == -1:
+        return
+    filtered_source_list = "\n".join(
+        [
+            source_list,
+            "if(NOT WEBP_ENABLE_SIMD)",
+            '  list(FILTER WEBP_SHARPYUV_SRCS EXCLUDE REGEX "sharpyuv_(sse2|neon)\\.c$")',
+            "endif()",
+        ]
+    )
+    cmake_file.write_text(
+        contents[:start] + filtered_source_list + "\n" + contents[end:]
+    )
+
+
 def configure_and_install(
     source_dir, build_root, prefix, toolchain, options, cmake_prefix_path
 ):
     build_dir = build_root / source_dir.name
     if build_dir.exists():
         shutil.rmtree(build_dir)
-    generator = "Ninja" if shutil.which("ninja") else "Unix Makefiles"
+    generator = "Unix Makefiles"
     command = [
         "cmake",
         "-S",
@@ -94,6 +118,7 @@ def configure_and_install(
         "-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -c <SOURCE> -o <OBJECT>",
         f"-DCMAKE_PREFIX_PATH={cmake_prefix_path}",
         f"-DSDL3_DIR={prefix / 'lib' / 'cmake' / 'SDL3'}",
+        "-DLINUX=OFF",
         *options,
     ]
     run(command)
@@ -134,6 +159,7 @@ def verify_prefix(prefix):
         prefix / "include" / "SDL3_image" / "SDL_image.h",
         prefix / "include" / "SDL3_ttf" / "SDL_ttf.h",
         prefix / "include" / "SDL3_mixer" / "SDL_mixer.h",
+        prefix / "include" / "freetype2" / "ft2build.h",
         prefix / "lib" / "libSDL3.a",
         prefix / "lib" / "libSDL3_image.a",
         prefix / "lib" / "libSDL3_ttf.a",
@@ -208,6 +234,7 @@ def main():
                 "-DSDLIMAGE_JPG=ON",
                 "-DSDLIMAGE_BACKEND_STB=ON",
                 "-DSDLIMAGE_WEBP=ON",
+                "-DWEBP_ENABLE_SIMD=OFF",
             ],
             ("external/libpng", "external/libwebp", "external/zlib"),
         ),
@@ -248,6 +275,8 @@ def main():
     for project, options, paths in projects:
         source_dir = checkout(args.source_root, project, RELEASES[project])
         prepare_source(source_dir, paths)
+        if project == "SDL_image":
+            disable_webp_simd_sources(source_dir)
         configure_and_install(
             source_dir,
             args.build_root,
@@ -256,6 +285,13 @@ def main():
             options,
             args.prefix,
         )
+        if project == "SDL_ttf":
+            freetype_include = source_dir / "external" / "freetype" / "include"
+            shutil.copytree(
+                freetype_include,
+                args.prefix / "include" / "freetype2",
+                dirs_exist_ok=True,
+            )
 
     verify_prefix(args.prefix)
     print(f"SDL3 Emscripten prefix ready: {args.prefix}")
