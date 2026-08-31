@@ -55,7 +55,7 @@
         "python.defaultInterpreterPath": "/workspaces/pygame-ce/.venv/bin/python",
         "python.testing.pytestEnabled": true,
         "python.testing.pytestArgs": [
-          "tests"
+          "test"
         ],
         "ruff.nativeServer": "on"
       }
