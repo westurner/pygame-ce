@@ -104,8 +104,8 @@ surface_fill_blend_add(SDL_Surface *surface, PG_PixelFormat *fmt,
     Uint32 tmp;
     int result = -1;
     int ppa;
-    SDL_BlendMode mode;
-    SDL_GetSurfaceBlendMode(surface, &mode);
+    SDL_BlendMode mode = SDL_BLENDMODE_NONE;
+    PG_GetSurfaceBlendMode(surface, &mode);
 
     ppa = (fmt->Amask && mode != SDL_BLENDMODE_NONE);
 
@@ -193,8 +193,8 @@ surface_fill_blend_sub(SDL_Surface *surface, PG_PixelFormat *fmt,
     Sint32 tmp2;
     int result = -1;
     int ppa;
-    SDL_BlendMode mode;
-    SDL_GetSurfaceBlendMode(surface, &mode);
+    SDL_BlendMode mode = SDL_BLENDMODE_NONE;
+    PG_GetSurfaceBlendMode(surface, &mode);
 
     ppa = (fmt->Amask && mode != SDL_BLENDMODE_NONE);
 
@@ -281,8 +281,8 @@ surface_fill_blend_mult(SDL_Surface *surface, PG_PixelFormat *fmt,
     Uint32 pixel;
     int result = -1;
     int ppa;
-    SDL_BlendMode mode;
-    SDL_GetSurfaceBlendMode(surface, &mode);
+    SDL_BlendMode mode = SDL_BLENDMODE_NONE;
+    PG_GetSurfaceBlendMode(surface, &mode);
 
     ppa = (fmt->Amask && mode != SDL_BLENDMODE_NONE);
 
@@ -369,8 +369,8 @@ surface_fill_blend_min(SDL_Surface *surface, PG_PixelFormat *fmt,
     Uint32 pixel;
     int result = -1;
     int ppa;
-    SDL_BlendMode mode;
-    SDL_GetSurfaceBlendMode(surface, &mode);
+    SDL_BlendMode mode = SDL_BLENDMODE_NONE;
+    PG_GetSurfaceBlendMode(surface, &mode);
 
     ppa = (fmt->Amask && mode != SDL_BLENDMODE_NONE);
 
@@ -457,8 +457,8 @@ surface_fill_blend_max(SDL_Surface *surface, PG_PixelFormat *fmt,
     Uint32 pixel;
     int result = -1;
     int ppa;
-    SDL_BlendMode mode;
-    SDL_GetSurfaceBlendMode(surface, &mode);
+    SDL_BlendMode mode = SDL_BLENDMODE_NONE;
+    PG_GetSurfaceBlendMode(surface, &mode);
 
     ppa = (fmt->Amask && mode != SDL_BLENDMODE_NONE);
 
@@ -548,8 +548,8 @@ surface_fill_blend_rgba_add(SDL_Surface *surface, PG_PixelFormat *fmt,
     Uint32 tmp;
     int result = -1;
     int ppa;
-    SDL_BlendMode mode;
-    SDL_GetSurfaceBlendMode(surface, &mode);
+    SDL_BlendMode mode = SDL_BLENDMODE_NONE;
+    PG_GetSurfaceBlendMode(surface, &mode);
 
     ppa = (fmt->Amask && mode != SDL_BLENDMODE_NONE);
 
@@ -619,8 +619,8 @@ surface_fill_blend_rgba_sub(SDL_Surface *surface, PG_PixelFormat *fmt,
     Sint32 tmp2;
     int result = -1;
     int ppa;
-    SDL_BlendMode mode;
-    SDL_GetSurfaceBlendMode(surface, &mode);
+    SDL_BlendMode mode = SDL_BLENDMODE_NONE;
+    PG_GetSurfaceBlendMode(surface, &mode);
 
     ppa = (fmt->Amask && mode != SDL_BLENDMODE_NONE);
 
@@ -690,8 +690,8 @@ surface_fill_blend_rgba_mult(SDL_Surface *surface, PG_PixelFormat *fmt,
     Uint32 pixel;
     int result = -1;
     int ppa;
-    SDL_BlendMode mode;
-    SDL_GetSurfaceBlendMode(surface, &mode);
+    SDL_BlendMode mode = SDL_BLENDMODE_NONE;
+    PG_GetSurfaceBlendMode(surface, &mode);
 
     ppa = (fmt->Amask && mode != SDL_BLENDMODE_NONE);
 
@@ -760,8 +760,8 @@ surface_fill_blend_rgba_min(SDL_Surface *surface, PG_PixelFormat *fmt,
     Uint32 pixel;
     int result = -1;
     int ppa;
-    SDL_BlendMode mode;
-    SDL_GetSurfaceBlendMode(surface, &mode);
+    SDL_BlendMode mode = SDL_BLENDMODE_NONE;
+    PG_GetSurfaceBlendMode(surface, &mode);
 
     ppa = (fmt->Amask && mode != SDL_BLENDMODE_NONE);
 
@@ -830,8 +830,8 @@ surface_fill_blend_rgba_max(SDL_Surface *surface, PG_PixelFormat *fmt,
     Uint32 pixel;
     int result = -1;
     int ppa;
-    SDL_BlendMode mode;
-    SDL_GetSurfaceBlendMode(surface, &mode);
+    SDL_BlendMode mode = SDL_BLENDMODE_NONE;
+    PG_GetSurfaceBlendMode(surface, &mode);
 
     ppa = (fmt->Amask && mode != SDL_BLENDMODE_NONE);
 

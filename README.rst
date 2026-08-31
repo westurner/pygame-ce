@@ -109,6 +109,27 @@ auto-configure, build, and install pygame.
 Much more information about installing and compiling is available
 on the `Compilation wiki page`_.
 
+The Meson build supports both SDL2 and SDL3. SDL2 is the default; to build
+the current SDL3 implementation locally, install SDL3 and its companion
+libraries, then run::
+
+   python dev.py build --sdl3
+
+For a headless SDL3 test run, use::
+
+   SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m pytest -q test/render_test.py
+
+SDL3 is currently supported on native Linux, macOS, and Windows builds, with
+experimental support in the Meson-based Emscripten/Pyodide WebAssembly builds.
+The legacy ``buildconfig``/``Setup`` path remains SDL2-only and rejects SDL3
+selection rather than silently mixing SDL versions.
+The private ``pygame._sdl2`` namespace is also SDL2-only; SDL3 builds expose
+the SDL3-native ``pygame._audio`` and ``_sdl3_mixer`` modules instead.
+The legacy ``pygame.mixer`` and ``pygame.mixer.music`` modules are unavailable
+in SDL3 builds; applications targeting both SDL majors should select the audio
+API at build time. PyInstaller collects only DLLs matching the selected SDL
+major, while Briefcase supports native desktop packaging only.
+
 
 Dependencies
 ------------
@@ -121,18 +142,52 @@ depends on SDL_image. Transform.rotozoom has an embedded version
 of SDL_rotozoom, and gfxdraw has an embedded version of SDL_gfx.
 Dependency versions:
 
+CPython builds of pygame-ce with SDL2 (stable) or SDL3 (beta)
+are built with cibuildwheel in Github Actions according to
+``.github/workflows/*.yml``.
 
-+----------+------------------------+
-| CPython  | >= 3.10 (Or use PyPy3) |
-+----------+------------------------+
-| SDL      | >= 2.0.20              |
-+----------+------------------------+
-| SDL_mixer| >= 2.0.4               |
-+----------+------------------------+
-| SDL_image| >= 2.0.5               |
-+----------+------------------------+
-| SDL_ttf  | >= 2.0.18              |
-+----------+------------------------+
+Table of pygame-ce CPython dependencies:
+
++----------------+------------------------+
+| **Dependency** | **Versions**           |
++----------------+------------------------+
+| CPython        | >= 3.10 (Or use PyPy3) |
++----------------+------------------------+
+| *SDL2*         | >= 2.0.20              |
++----------------+------------------------+
+| SDL2_mixer     | >= 2.0.4               |
++----------------+------------------------+
+| SDL2_image     | >= 2.0.5               |
++----------------+------------------------+
+| SDL2_ttf       | >= 2.0.18              |
++----------------+------------------------+
+| *SDL3*         | >= 3.4.0               |
++----------------+------------------------+
+| SDL3_mixer     | >= 3.2.2               |
++----------------+------------------------+
+| SDL3_image     | >= 3.4.0               |
++----------------+------------------------+
+| SDL3_ttf       | >= 3.2.2               |
++----------------+------------------------+
+
+Table of pygame-ce WebAssembly (WASM) dependencies:
+
++---------------------+-------------+
+| **Dependency**      | *Versions*  |
++---------------------+-------------+
+| *CPython (Pyodide)* | 3.13        |
++---------------------+-------------+
+| Pyodide             | 0.29.4      |
++---------------------+-------------+
+| *CPython (pygbag)*  | 3.13        |
++---------------------+-------------+
+| pygbag              | 0.9.3       |
++---------------------+-------------+
+| python-wasm-sdk     | 3.1.61.12   |
++---------------------+-------------+
+
+WebAssembly (WASM) builds of pygame-ce are experimental.
+
 
 How to Contribute
 -----------------

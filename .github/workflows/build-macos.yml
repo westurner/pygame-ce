@@ -85,12 +85,18 @@ jobs:
         cd buildconfig/macdependencies
         cp -r ${{ github.workspace }}/pygame_mac_deps_${{ matrix.macarch }} ${{ github.workspace }}/pygame_mac_deps
         bash ./install_mac_deps.sh
+        arch -${MAC_ARCH} brew install webp libtiff
 
       CIBW_BEFORE_BUILD: |
         cp -r ${{ github.workspace }}/pygame_mac_deps_${{ matrix.macarch }} ${{ github.workspace }}/pygame_mac_deps
 
       # To remove any speculations about the wheel not being self-contained
-      CIBW_BEFORE_TEST: rm -rf ${{ github.workspace }}/pygame_mac_deps
+      CIBW_BEFORE_TEST: |
+        rm -rf ${{ github.workspace }}/pygame_mac_deps
+
+      CIBW_TEST_COMMAND: >-
+        DYLD_LIBRARY_PATH="$(arch -${MAC_ARCH} brew --prefix webp)/lib:$(arch -${MAC_ARCH} brew --prefix libtiff)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
+        python -m pygame.tests -v --exclude opengl,music,timing --time_out 300
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -169,8 +175,10 @@ jobs:
           SDL_VIDEODRIVER: "dummy"
           SDL_AUDIODRIVER: "disk"
         run: |
+          arch -arm64 brew install webp libtiff
           python3 -m pip install --no-index --find-links wheelhouse pygame-ce
-          python3 -m pygame.tests -v --exclude opengl,music,timing --time_out 300
+          DYLD_LIBRARY_PATH="$(arch -arm64 brew --prefix webp)/lib:$(arch -arm64 brew --prefix libtiff)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" \
+            python3 -m pygame.tests -v --exclude opengl,music,timing --time_out 300
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

@@ -50,10 +50,12 @@ typedef struct {
 
 /* ----- Defines for pixel clipping tests */
 
-#define clip_xmin(surface) surface->clip_rect.x
-#define clip_xmax(surface) surface->clip_rect.x + surface->clip_rect.w - 1
-#define clip_ymin(surface) surface->clip_rect.y
-#define clip_ymax(surface) surface->clip_rect.y + surface->clip_rect.h - 1
+#define clip_xmin(surface) GFX_CLIP_RECT(surface).x
+#define clip_xmax(surface) \
+    GFX_CLIP_RECT(surface).x + GFX_CLIP_RECT(surface).w - 1
+#define clip_ymin(surface) GFX_CLIP_RECT(surface).y
+#define clip_ymax(surface) \
+    GFX_CLIP_RECT(surface).y + GFX_CLIP_RECT(surface).h - 1
 
 /*!
 \brief Internal pixel drawing - fast, no blending, no locking, clipping.
@@ -129,7 +131,7 @@ int fastPixelColorNolockNoclip(SDL_Surface * dst, Sint16 x, Sint16 y, Uint32 col
 	Uint8 *p;
 
 	/*
-	* Get destination format
+    * Get destination format
 	*/
 	bpp = GFX_SURF_BytesPerPixel(dst);
 	p = (Uint8 *) dst->pixels + y * dst->pitch + x * bpp;
@@ -179,7 +181,7 @@ fastPixelColor(SDL_Surface *dst, Sint16 x, Sint16 y, Uint32 color)
      * Lock the surface
      */
     if (SDL_MUSTLOCK(dst)) {
-        if (SDL_LockSurface(dst) < 0) {
+        if (GFX_LockSurface(dst) < 0) {
             return (-1);
         }
     }
@@ -217,7 +219,7 @@ int fastPixelRGBA(SDL_Surface * dst, Sint16 x, Sint16 y, Uint8 r, Uint8 g, Uint8
 	/*
 	* Setup color
 	*/
-	color = SDL_MapRGBA(dst->format, r, g, b, a);
+    color = GFX_MapRGBA(dst, r, g, b, a);
 
 	/*
 	* Draw
@@ -245,7 +247,7 @@ int fastPixelRGBANolock(SDL_Surface * dst, Sint16 x, Sint16 y, Uint8 r, Uint8 g,
 	/*
 	* Setup color
 	*/
-	color = SDL_MapRGBA(dst->format, r, g, b, a);
+    color = GFX_MapRGBA(dst, r, g, b, a);
 
 	/*
 	* Draw
@@ -274,7 +276,7 @@ significant in the color value.
 int
 _putPixelAlpha(SDL_Surface *dst, Sint16 x, Sint16 y, Uint32 color, Uint8 alpha)
 {
-    SDL_PixelFormat *format;
+    GFX_PixelFormat *format;
     Uint32 Rmask, Gmask, Bmask, Amask;
     Uint32 Rshift, Gshift, Bshift, Ashift;
     Uint32 R, G, B, A;
@@ -285,7 +287,7 @@ _putPixelAlpha(SDL_Surface *dst, Sint16 x, Sint16 y, Uint32 color, Uint8 alpha)
 
     if (x >= clip_xmin(dst) && x <= clip_xmax(dst) && y >= clip_ymin(dst) &&
         y <= clip_ymax(dst)) {
-        format = dst->format;
+        format = GFX_SURF_FORMAT(dst);
 
         switch (GFX_FORMAT_BytesPerPixel(format)) {
             case 1: { /* Assuming 8-bpp */
@@ -298,14 +300,15 @@ _putPixelAlpha(SDL_Surface *dst, Sint16 x, Sint16 y, Uint32 color, Uint8 alpha)
                     Uint8 *pixel = (Uint8 *)dst->pixels + y * dst->pitch + x;
                     Uint8 dR, dG, dB;
                     Uint8 sR, sG, sB;
-                    SDL_GetRGB(*pixel, format, &dR, &dG, &dB);
-                    SDL_GetRGB(color, format, &sR, &sG, &sB);
+                    GFX_GetRGB(*pixel, dst, &dR, &dG, &dB);
+                    GFX_GetRGB(color, dst, &sR, &sG, &sB);
 
                     dR = dR + ((sR - dR) * alpha >> 8);
                     dG = dG + ((sG - dG) * alpha >> 8);
                     dB = dB + ((sB - dB) * alpha >> 8);
 
-                    *pixel = SDL_MapRGB(format, dR, dG, dB);
+                    *pixel = GFX_MapRGBFormat(
+                        format, SDL_GetSurfacePalette(dst), dR, dG, dB);
                 }
             } break;
 
@@ -348,7 +351,7 @@ _putPixelAlpha(SDL_Surface *dst, Sint16 x, Sint16 y, Uint32 color, Uint8 alpha)
                 Uint8 *dR, *dG, *dB;
                 Uint8 sR, sG, sB;
 
-                SDL_GetRGB(color, format, &sR, &sG, &sB);
+                GFX_GetRGB(color, dst, &sR, &sG, &sB);
 
 #if (SDL_BYTEORDER == SDL_LIL_ENDIAN)
                 dR = pixel + (format->Rshift >> 3);
@@ -510,7 +513,7 @@ pixelColor(SDL_Surface *dst, Sint16 x, Sint16 y, Uint32 color)
      * Lock the surface
      */
     if (SDL_MUSTLOCK(dst)) {
-        if (SDL_LockSurface(dst) < 0) {
+        if (GFX_LockSurface(dst) < 0) {
             return (-1);
         }
     }
@@ -519,7 +522,7 @@ pixelColor(SDL_Surface *dst, Sint16 x, Sint16 y, Uint32 color)
      * Setup color
      */
     alpha = color & 0x000000ff;
-    mcolor = SDL_MapRGBA(dst->format, (color & 0xff000000) >> 24,
+    mcolor = GFX_MapRGBA(dst, (color & 0xff000000) >> 24,
                          (color & 0x00ff0000) >> 16, (color & 0x0000ff00) >> 8,
                          alpha);
 
@@ -559,7 +562,7 @@ pixelColorNolock(SDL_Surface *dst, Sint16 x, Sint16 y, Uint32 color)
      * Setup color
      */
     alpha = color & 0x000000ff;
-    mcolor = SDL_MapRGBA(dst->format, (color & 0xff000000) >> 24,
+    mcolor = GFX_MapRGBA(dst, (color & 0xff000000) >> 24,
                          (color & 0x00ff0000) >> 16, (color & 0x0000ff00) >> 8,
                          alpha);
 
@@ -590,33 +593,34 @@ int
 _filledRectAlpha(SDL_Surface *dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2,
                  Uint32 color, Uint8 alpha)
 {
-    SDL_PixelFormat *format;
+    GFX_PixelFormat *format;
     Uint32 Rmask, Bmask, Gmask, Amask;
     Uint32 Rshift, Bshift, Gshift, Ashift;
     Uint8 sR, sG, sB, sA;
     Uint32 R, G, B, A;
     Sint16 x, y;
 
-    format = dst->format;
+    format = GFX_SURF_FORMAT(dst);
     switch (GFX_FORMAT_BytesPerPixel(format)) {
         case 1: { /* Assuming 8-bpp */
             /* Patched on pygame-ce end to fix segfault when no palette */
             Uint8 *row, *pixel;
             Uint8 dR, dG, dB;
-            SDL_GetRGB(color, format, &sR, &sG, &sB);
+            GFX_GetRGB(color, dst, &sR, &sG, &sB);
 
             for (y = y1; y <= y2; y++) {
                 row = (Uint8 *)dst->pixels + y * dst->pitch;
                 for (x = x1; x <= x2; x++) {
                     pixel = row + x;
 
-                    SDL_GetRGB(*pixel, format, &dR, &dG, &dB);
+                    GFX_GetRGB(*pixel, dst, &dR, &dG, &dB);
 
                     dR = dR + ((sR - dR) * alpha >> 8);
                     dG = dG + ((sG - dG) * alpha >> 8);
                     dB = dB + ((sB - dB) * alpha >> 8);
 
-                    *pixel = SDL_MapRGB(format, dR, dG, dB);
+                    *pixel = GFX_MapRGBFormat(
+                        format, SDL_GetSurfacePalette(dst), dR, dG, dB);
                 }
             }
         } break;
@@ -666,7 +670,7 @@ _filledRectAlpha(SDL_Surface *dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2,
             Uint8 *dR, *dG, *dB;
             Uint8 sR, sG, sB;
 
-            SDL_GetRGB(color, format, &sR, &sG, &sB);
+            GFX_GetRGB(color, dst, &sR, &sG, &sB);
             for (y = y1; y <= y2; y++) {
                 row = (Uint8 *)dst->pixels + y * dst->pitch;
                 for (x = x1; x <= x2; x++) {
@@ -827,7 +831,7 @@ filledRectAlpha(SDL_Surface *dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2,
      * Lock the surface
      */
     if (SDL_MUSTLOCK(dst)) {
-        if (SDL_LockSurface(dst) < 0) {
+        if (GFX_LockSurface(dst) < 0) {
             return (-1);
         }
     }
@@ -836,7 +840,7 @@ filledRectAlpha(SDL_Surface *dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2,
      * Setup color
      */
     alpha = color & 0x000000ff;
-    mcolor = SDL_MapRGBA(dst->format, (color & 0xff000000) >> 24,
+    mcolor = GFX_MapRGBA(dst, (color & 0xff000000) >> 24,
                          (color & 0x00ff0000) >> 16, (color & 0x0000ff00) >> 8,
                          alpha);
 
@@ -982,7 +986,7 @@ pixelRGBA(SDL_Surface *dst, Sint16 x, Sint16 y, Uint8 r, Uint8 g, Uint8 b,
         /*
          * Setup color
          */
-        color = SDL_MapRGBA(dst->format, r, g, b, a);
+        color = GFX_MapRGBA(dst, r, g, b, a);
         /*
          * Draw
          */
@@ -1030,7 +1034,7 @@ hlineColorStore(SDL_Surface *dst, Sint16 x1, Sint16 x2, Sint16 y, Uint32 color)
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -1047,16 +1051,16 @@ hlineColorStore(SDL_Surface *dst, Sint16 x1, Sint16 x2, Sint16 y, Uint32 color)
      * Get clipping boundary and
      * check visibility of hline
      */
-    left = dst->clip_rect.x;
+    left = GFX_CLIP_RECT(dst).x;
     if (x2 < left) {
         return (0);
     }
-    right = dst->clip_rect.x + dst->clip_rect.w - 1;
+    right = GFX_CLIP_RECT(dst).x + GFX_CLIP_RECT(dst).w - 1;
     if (x1 > right) {
         return (0);
     }
-    top = dst->clip_rect.y;
-    bottom = dst->clip_rect.y + dst->clip_rect.h - 1;
+    top = GFX_CLIP_RECT(dst).y;
+    bottom = GFX_CLIP_RECT(dst).y + GFX_CLIP_RECT(dst).h - 1;
     if ((y < top) || (y > bottom)) {
         return (0);
     }
@@ -1080,7 +1084,7 @@ hlineColorStore(SDL_Surface *dst, Sint16 x1, Sint16 x2, Sint16 y, Uint32 color)
      * Lock the surface
      */
     if (SDL_MUSTLOCK(dst)) {
-        if (SDL_LockSurface(dst) < 0) {
+        if (GFX_LockSurface(dst) < 0) {
             return (-1);
         }
     }
@@ -1200,7 +1204,7 @@ hlineColor(SDL_Surface *dst, Sint16 x1, Sint16 x2, Sint16 y, Uint32 color)
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -1217,16 +1221,16 @@ hlineColor(SDL_Surface *dst, Sint16 x1, Sint16 x2, Sint16 y, Uint32 color)
      * Get clipping boundary and
      * check visibility of hline
      */
-    left = dst->clip_rect.x;
+    left = GFX_CLIP_RECT(dst).x;
     if (x2 < left) {
         return (0);
     }
-    right = dst->clip_rect.x + dst->clip_rect.w - 1;
+    right = GFX_CLIP_RECT(dst).x + GFX_CLIP_RECT(dst).w - 1;
     if (x1 > right) {
         return (0);
     }
-    top = dst->clip_rect.y;
-    bottom = dst->clip_rect.y + dst->clip_rect.h - 1;
+    top = GFX_CLIP_RECT(dst).y;
+    bottom = GFX_CLIP_RECT(dst).y + GFX_CLIP_RECT(dst).h - 1;
     if ((y < top) || (y > bottom)) {
         return (0);
     }
@@ -1259,19 +1263,19 @@ hlineColor(SDL_Surface *dst, Sint16 x1, Sint16 x2, Sint16 y, Uint32 color)
          */
         colorptr = (Uint8 *)&color;
         if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
-            color = SDL_MapRGBA(dst->format, colorptr[0], colorptr[1],
-                                colorptr[2], colorptr[3]);
+            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1], colorptr[2],
+                                colorptr[3]);
         }
         else {
-            color = SDL_MapRGBA(dst->format, colorptr[3], colorptr[2],
-                                colorptr[1], colorptr[0]);
+            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2], colorptr[1],
+                                colorptr[0]);
         }
 
         /*
          * Lock the surface
          */
         if (SDL_MUSTLOCK(dst)) {
-            if (SDL_LockSurface(dst) < 0) {
+            if (GFX_LockSurface(dst) < 0) {
                 return (-1);
             }
         }
@@ -1395,7 +1399,7 @@ vlineColor(SDL_Surface *dst, Sint16 x, Sint16 y1, Sint16 y2, Uint32 color)
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -1412,16 +1416,16 @@ vlineColor(SDL_Surface *dst, Sint16 x, Sint16 y1, Sint16 y2, Uint32 color)
      * Get clipping boundary and
      * check visibility of vline
      */
-    left = dst->clip_rect.x;
-    right = dst->clip_rect.x + dst->clip_rect.w - 1;
+    left = GFX_CLIP_RECT(dst).x;
+    right = GFX_CLIP_RECT(dst).x + GFX_CLIP_RECT(dst).w - 1;
     if ((x < left) || (x > right)) {
         return (0);
     }
-    top = dst->clip_rect.y;
+    top = GFX_CLIP_RECT(dst).y;
     if (y2 < top) {
         return (0);
     }
-    bottom = dst->clip_rect.y + dst->clip_rect.h - 1;
+    bottom = GFX_CLIP_RECT(dst).y + GFX_CLIP_RECT(dst).h - 1;
     if (y1 > bottom) {
         return (0);
     }
@@ -1454,19 +1458,19 @@ vlineColor(SDL_Surface *dst, Sint16 x, Sint16 y1, Sint16 y2, Uint32 color)
          */
         colorptr = (Uint8 *)&color;
         if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
-            color = SDL_MapRGBA(dst->format, colorptr[0], colorptr[1],
-                                colorptr[2], colorptr[3]);
+            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1], colorptr[2],
+                                colorptr[3]);
         }
         else {
-            color = SDL_MapRGBA(dst->format, colorptr[3], colorptr[2],
-                                colorptr[1], colorptr[0]);
+            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2], colorptr[1],
+                                colorptr[0]);
         }
 
         /*
          * Lock the surface
          */
         if (SDL_MUSTLOCK(dst)) {
-            if (SDL_LockSurface(dst) < 0) {
+            if (GFX_LockSurface(dst) < 0) {
                 return (-1);
             }
         }
@@ -1589,7 +1593,7 @@ rectangleColor(SDL_Surface *dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2,
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return 0;
     }
 
@@ -1716,7 +1720,7 @@ int roundedRectangleColor(SDL_Surface * dst, Sint16 x1, Sint16 y1, Sint16 x2, Si
 	/*
 	* Check visibility of clipping rectangle
 	*/
-	if ((dst->clip_rect.w==0) || (dst->clip_rect.h==0)) {
+    if ((GFX_CLIP_RECT(dst).w==0) || (GFX_CLIP_RECT(dst).h==0)) {
 		return 0;
 	}
 
@@ -1868,7 +1872,7 @@ int roundedBoxColor(SDL_Surface * dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y
 	/*
 	* Check visibility of clipping rectangle
 	*/
-	if ((dst->clip_rect.w==0) || (dst->clip_rect.h==0)) {
+    if ((GFX_CLIP_RECT(dst).w==0) || (GFX_CLIP_RECT(dst).h==0)) {
 		return 0;
 	}
 
@@ -2048,10 +2052,10 @@ _clipLine(SDL_Surface *dst, Sint16 *x1, Sint16 *y1, Sint16 *x2, Sint16 *y2)
     /*
      * Get clipping boundary
      */
-    left = dst->clip_rect.x;
-    right = dst->clip_rect.x + dst->clip_rect.w - 1;
-    top = dst->clip_rect.y;
-    bottom = dst->clip_rect.y + dst->clip_rect.h - 1;
+    left = GFX_CLIP_RECT(dst).x;
+    right = GFX_CLIP_RECT(dst).x + GFX_CLIP_RECT(dst).w - 1;
+    top = GFX_CLIP_RECT(dst).y;
+    bottom = GFX_CLIP_RECT(dst).y + GFX_CLIP_RECT(dst).h - 1;
 
     while (1) {
         code1 = _clipEncode(*x1, *y1, left, top, right, bottom);
@@ -2135,7 +2139,7 @@ boxColor(SDL_Surface *dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2,
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -2158,19 +2162,19 @@ boxColor(SDL_Surface *dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2,
      * Get clipping boundary and
      * check visibility
      */
-    left = dst->clip_rect.x;
+    left = GFX_CLIP_RECT(dst).x;
     if (x2 < left) {
         return (0);
     }
-    right = dst->clip_rect.x + dst->clip_rect.w - 1;
+    right = GFX_CLIP_RECT(dst).x + GFX_CLIP_RECT(dst).w - 1;
     if (x1 > right) {
         return (0);
     }
-    top = dst->clip_rect.y;
+    top = GFX_CLIP_RECT(dst).y;
     if (y2 < top) {
         return (0);
     }
-    bottom = dst->clip_rect.y + dst->clip_rect.h - 1;
+    bottom = GFX_CLIP_RECT(dst).y + GFX_CLIP_RECT(dst).h - 1;
     if (y1 > bottom) {
         return (0);
     }
@@ -2235,19 +2239,19 @@ boxColor(SDL_Surface *dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2,
          */
         colorptr = (Uint8 *)&color;
         if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
-            color = SDL_MapRGBA(dst->format, colorptr[0], colorptr[1],
-                                colorptr[2], colorptr[3]);
+            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1], colorptr[2],
+                                colorptr[3]);
         }
         else {
-            color = SDL_MapRGBA(dst->format, colorptr[3], colorptr[2],
-                                colorptr[1], colorptr[0]);
+            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2], colorptr[1],
+                                colorptr[0]);
         }
 
         /*
          * Lock the surface
          */
         if (SDL_MUSTLOCK(dst)) {
-            if (SDL_LockSurface(dst) < 0) {
+            if (GFX_LockSurface(dst) < 0) {
                 return (-1);
             }
         }
@@ -2424,7 +2428,7 @@ lineColor(SDL_Surface *dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2,
 
     /* Lock surface */
     if (SDL_MUSTLOCK(dst)) {
-        if (SDL_LockSurface(dst) < 0) {
+        if (GFX_LockSurface(dst) < 0) {
             return (-1);
         }
     }
@@ -2442,12 +2446,12 @@ lineColor(SDL_Surface *dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2,
          */
         colorptr = (Uint8 *)&color;
         if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
-            color = SDL_MapRGBA(dst->format, colorptr[0], colorptr[1],
-                                colorptr[2], colorptr[3]);
+            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1], colorptr[2],
+                                colorptr[3]);
         }
         else {
-            color = SDL_MapRGBA(dst->format, colorptr[3], colorptr[2],
-                                colorptr[1], colorptr[0]);
+            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2], colorptr[1],
+                                colorptr[0]);
         }
 
         /*
@@ -2639,7 +2643,7 @@ _aalineColor(SDL_Surface *dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2,
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -2751,7 +2755,7 @@ _aalineColor(SDL_Surface *dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2,
 
     /* Lock surface */
     if (SDL_MUSTLOCK(dst)) {
-        if (SDL_LockSurface(dst) < 0) {
+        if (GFX_LockSurface(dst) < 0) {
             return (-1);
         }
     }
@@ -2932,7 +2936,7 @@ circleColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rad, Uint32 color)
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -2955,22 +2959,22 @@ circleColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rad, Uint32 color)
      * test if bounding box of circle is visible
      */
     x2 = x + rad;
-    left = dst->clip_rect.x;
+    left = GFX_CLIP_RECT(dst).x;
     if (x2 < left) {
         return (0);
     }
     x1 = x - rad;
-    right = dst->clip_rect.x + dst->clip_rect.w - 1;
+    right = GFX_CLIP_RECT(dst).x + GFX_CLIP_RECT(dst).w - 1;
     if (x1 > right) {
         return (0);
     }
     y2 = y + rad;
-    top = dst->clip_rect.y;
+    top = GFX_CLIP_RECT(dst).y;
     if (y2 < top) {
         return (0);
     }
     y1 = y - rad;
-    bottom = dst->clip_rect.y + dst->clip_rect.h - 1;
+    bottom = GFX_CLIP_RECT(dst).y + GFX_CLIP_RECT(dst).h - 1;
     if (y1 > bottom) {
         return (0);
     }
@@ -2982,7 +2986,7 @@ circleColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rad, Uint32 color)
 
     /* Lock surface */
     if (SDL_MUSTLOCK(dst)) {
-        if (SDL_LockSurface(dst) < 0) {
+        if (GFX_LockSurface(dst) < 0) {
             return (-1);
         }
     }
@@ -3000,12 +3004,12 @@ circleColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rad, Uint32 color)
          */
         colorptr = (Uint8 *)&color;
         if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
-            color = SDL_MapRGBA(dst->format, colorptr[0], colorptr[1],
-                                colorptr[2], colorptr[3]);
+            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1], colorptr[2],
+                                colorptr[3]);
         }
         else {
-            color = SDL_MapRGBA(dst->format, colorptr[3], colorptr[2],
-                                colorptr[1], colorptr[0]);
+            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2], colorptr[1],
+                                colorptr[0]);
         }
 
         /*
@@ -3194,7 +3198,7 @@ arcColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rad, Sint16 start,
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -3217,22 +3221,22 @@ arcColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rad, Sint16 start,
      * test if bounding box of circle is visible
      */
     x2 = x + rad;
-    left = dst->clip_rect.x;
+    left = GFX_CLIP_RECT(dst).x;
     if (x2 < left) {
         return (0);
     }
     x1 = x - rad;
-    right = dst->clip_rect.x + dst->clip_rect.w - 1;
+    right = GFX_CLIP_RECT(dst).x + GFX_CLIP_RECT(dst).w - 1;
     if (x1 > right) {
         return (0);
     }
     y2 = y + rad;
-    top = dst->clip_rect.y;
+    top = GFX_CLIP_RECT(dst).y;
     if (y2 < top) {
         return (0);
     }
     y1 = y - rad;
-    bottom = dst->clip_rect.y + dst->clip_rect.h - 1;
+    bottom = GFX_CLIP_RECT(dst).y + GFX_CLIP_RECT(dst).h - 1;
     if (y1 > bottom) {
         return (0);
     }
@@ -3377,7 +3381,7 @@ arcColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rad, Sint16 start,
 
     /* Lock surface */
     if (SDL_MUSTLOCK(dst)) {
-        if (SDL_LockSurface(dst) < 0) {
+        if (GFX_LockSurface(dst) < 0) {
             return (-1);
         }
     }
@@ -3400,12 +3404,12 @@ arcColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rad, Sint16 start,
          */
         colorptr = (Uint8 *)&color;
         if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
-            color = SDL_MapRGBA(dst->format, colorptr[0], colorptr[1],
-                                colorptr[2], colorptr[3]);
+            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1], colorptr[2],
+                                colorptr[3]);
         }
         else {
-            color = SDL_MapRGBA(dst->format, colorptr[3], colorptr[2],
-                                colorptr[1], colorptr[0]);
+            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2], colorptr[1],
+                                colorptr[0]);
         }
 
         /*
@@ -3741,7 +3745,7 @@ filledCircleColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rad,
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -3764,22 +3768,22 @@ filledCircleColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rad,
      * test if bounding box of circle is visible
      */
     x2 = x + rad;
-    left = dst->clip_rect.x;
+    left = GFX_CLIP_RECT(dst).x;
     if (x2 < left) {
         return (0);
     }
     x1 = x - rad;
-    right = dst->clip_rect.x + dst->clip_rect.w - 1;
+    right = GFX_CLIP_RECT(dst).x + GFX_CLIP_RECT(dst).w - 1;
     if (x1 > right) {
         return (0);
     }
     y2 = y + rad;
-    top = dst->clip_rect.y;
+    top = GFX_CLIP_RECT(dst).y;
     if (y2 < top) {
         return (0);
     }
     y1 = y - rad;
-    bottom = dst->clip_rect.y + dst->clip_rect.h - 1;
+    bottom = GFX_CLIP_RECT(dst).y + GFX_CLIP_RECT(dst).h - 1;
     if (y1 > bottom) {
         return (0);
     }
@@ -3901,7 +3905,7 @@ ellipseColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rx, Sint16 ry,
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -3930,22 +3934,22 @@ ellipseColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rx, Sint16 ry,
      * test if bounding box of circle is visible
      */
     x2 = x + rx;
-    left = dst->clip_rect.x;
+    left = GFX_CLIP_RECT(dst).x;
     if (x2 < left) {
         return (0);
     }
     x1 = x - rx;
-    right = dst->clip_rect.x + dst->clip_rect.w - 1;
+    right = GFX_CLIP_RECT(dst).x + GFX_CLIP_RECT(dst).w - 1;
     if (x1 > right) {
         return (0);
     }
     y2 = y + ry;
-    top = dst->clip_rect.y;
+    top = GFX_CLIP_RECT(dst).y;
     if (y2 < top) {
         return (0);
     }
     y1 = y - ry;
-    bottom = dst->clip_rect.y + dst->clip_rect.h - 1;
+    bottom = GFX_CLIP_RECT(dst).y + GFX_CLIP_RECT(dst).h - 1;
     if (y1 > bottom) {
         return (0);
     }
@@ -3962,7 +3966,7 @@ ellipseColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rx, Sint16 ry,
 
     /* Lock surface */
     if (SDL_MUSTLOCK(dst)) {
-        if (SDL_LockSurface(dst) < 0) {
+        if (GFX_LockSurface(dst) < 0) {
             return (-1);
         }
     }
@@ -3980,12 +3984,12 @@ ellipseColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rx, Sint16 ry,
          */
         colorptr = (Uint8 *)&color;
         if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
-            color = SDL_MapRGBA(dst->format, colorptr[0], colorptr[1],
-                                colorptr[2], colorptr[3]);
+            color = GFX_MapRGBA(dst, colorptr[0], colorptr[1], colorptr[2],
+                                colorptr[3]);
         }
         else {
-            color = SDL_MapRGBA(dst->format, colorptr[3], colorptr[2],
-                                colorptr[1], colorptr[0]);
+            color = GFX_MapRGBA(dst, colorptr[3], colorptr[2], colorptr[1],
+                                colorptr[0]);
         }
 
         if (rx > ry) {
@@ -4251,7 +4255,6 @@ lrint(double flt)
         }
     ;
     return intgr;
-}
 #elif defined(_M_ARM)
 #include <armintr.h>
 #pragma warning(push)
@@ -4303,7 +4306,7 @@ aaellipseColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rx, Sint16 ry,
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -4332,22 +4335,22 @@ aaellipseColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rx, Sint16 ry,
      * test if bounding box of circle is visible
      */
     x2 = x + rx;
-    left = dst->clip_rect.x;
+    left = GFX_CLIP_RECT(dst).x;
     if (x2 < left) {
         return (0);
     }
     x1 = x - rx;
-    right = dst->clip_rect.x + dst->clip_rect.w - 1;
+    right = GFX_CLIP_RECT(dst).x + GFX_CLIP_RECT(dst).w - 1;
     if (x1 > right) {
         return (0);
     }
     y2 = y + ry;
-    top = dst->clip_rect.y;
+    top = GFX_CLIP_RECT(dst).y;
     if (y2 < top) {
         return (0);
     }
     y1 = y - ry;
-    bottom = dst->clip_rect.y + dst->clip_rect.h - 1;
+    bottom = GFX_CLIP_RECT(dst).y + GFX_CLIP_RECT(dst).h - 1;
     if (y1 > bottom) {
         return (0);
     }
@@ -4374,7 +4377,7 @@ aaellipseColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rx, Sint16 ry,
 
     /* Lock surface */
     if (SDL_MUSTLOCK(dst)) {
-        if (SDL_LockSurface(dst) < 0) {
+        if (GFX_LockSurface(dst) < 0) {
             return (-1);
         }
     }
@@ -4585,7 +4588,7 @@ filledEllipseColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rx, Sint16 ry,
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -4614,22 +4617,22 @@ filledEllipseColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rx, Sint16 ry,
      * test if bounding box of circle is visible
      */
     x2 = x + rx;
-    left = dst->clip_rect.x;
+    left = GFX_CLIP_RECT(dst).x;
     if (x2 < left) {
         return (0);
     }
     x1 = x - rx;
-    right = dst->clip_rect.x + dst->clip_rect.w - 1;
+    right = GFX_CLIP_RECT(dst).x + GFX_CLIP_RECT(dst).w - 1;
     if (x1 > right) {
         return (0);
     }
     y2 = y + ry;
-    top = dst->clip_rect.y;
+    top = GFX_CLIP_RECT(dst).y;
     if (y2 < top) {
         return (0);
     }
     y1 = y - ry;
-    bottom = dst->clip_rect.y + dst->clip_rect.h - 1;
+    bottom = GFX_CLIP_RECT(dst).y + GFX_CLIP_RECT(dst).h - 1;
     if (y1 > bottom) {
         return (0);
     }
@@ -4789,7 +4792,7 @@ _pieColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rad, Sint16 start,
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -4819,22 +4822,22 @@ _pieColor(SDL_Surface *dst, Sint16 x, Sint16 y, Sint16 rad, Sint16 start,
      * test if bounding box of circle is visible
      */
     x2 = x + rad;
-    left = dst->clip_rect.x;
+    left = GFX_CLIP_RECT(dst).x;
     if (x2 < left) {
         return (0);
     }
     x1 = x - rad;
-    right = dst->clip_rect.x + dst->clip_rect.w - 1;
+    right = GFX_CLIP_RECT(dst).x + GFX_CLIP_RECT(dst).w - 1;
     if (x1 > right) {
         return (0);
     }
     y2 = y + rad;
-    top = dst->clip_rect.y;
+    top = GFX_CLIP_RECT(dst).y;
     if (y2 < top) {
         return (0);
     }
     y1 = y - rad;
-    bottom = dst->clip_rect.y + dst->clip_rect.h - 1;
+    bottom = GFX_CLIP_RECT(dst).y + GFX_CLIP_RECT(dst).h - 1;
     if (y1 > bottom) {
         return (0);
     }
@@ -5232,7 +5235,7 @@ polygonColor(SDL_Surface *dst, const Sint16 *vx, const Sint16 *vy, int n,
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -5327,7 +5330,7 @@ aapolygonColor(SDL_Surface *dst, const Sint16 *vx, const Sint16 *vy, int n,
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -5466,7 +5469,7 @@ filledPolygonColorMT(SDL_Surface *dst, const Sint16 *vx, const Sint16 *vy,
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -5732,7 +5735,7 @@ _HLineTextured(SDL_Surface *dst, Sint16 x1, Sint16 x2, Sint16 y,
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -5749,16 +5752,16 @@ _HLineTextured(SDL_Surface *dst, Sint16 x1, Sint16 x2, Sint16 y,
      * Get clipping boundary and
      * check visibility of hline
      */
-    left = dst->clip_rect.x;
+    left = GFX_CLIP_RECT(dst).x;
     if (x2 < left) {
         return (0);
     }
-    right = dst->clip_rect.x + dst->clip_rect.w - 1;
+    right = GFX_CLIP_RECT(dst).x + GFX_CLIP_RECT(dst).w - 1;
     if (x1 > right) {
         return (0);
     }
-    top = dst->clip_rect.y;
-    bottom = dst->clip_rect.y + dst->clip_rect.h - 1;
+    top = GFX_CLIP_RECT(dst).y;
+    bottom = GFX_CLIP_RECT(dst).y + GFX_CLIP_RECT(dst).h - 1;
     if ((y < top) || (y > bottom)) {
         return (0);
     }
@@ -5805,7 +5808,7 @@ _HLineTextured(SDL_Surface *dst, Sint16 x1, Sint16 x2, Sint16 y,
         source_rect.w = w;
         source_rect.x = texture_x_walker;
         dst_rect.x = x1;
-        result = (SDL_BlitSurface(texture, &source_rect, dst, &dst_rect) == 0);
+        result = GFX_BlitSurfaceSuccess(texture, &source_rect, dst, &dst_rect);
     }
     else {  // we need to draw multiple times
         // draw the first segment
@@ -5814,7 +5817,7 @@ _HLineTextured(SDL_Surface *dst, Sint16 x1, Sint16 x2, Sint16 y,
         source_rect.x = texture_x_walker;
         dst_rect.x = x1;
         result |=
-            (SDL_BlitSurface(texture, &source_rect, dst, &dst_rect) == 0);
+            GFX_BlitSurfaceSuccess(texture, &source_rect, dst, &dst_rect);
         write_width = texture->w;
 
         // now draw the rest
@@ -5827,7 +5830,7 @@ _HLineTextured(SDL_Surface *dst, Sint16 x1, Sint16 x2, Sint16 y,
             source_rect.w = write_width;
             dst_rect.x = x1 + pixels_written;
             result |=
-                (SDL_BlitSurface(texture, &source_rect, dst, &dst_rect) == 0);
+                GFX_BlitSurfaceSuccess(texture, &source_rect, dst, &dst_rect);
             pixels_written += write_width;
         }
     }
@@ -5880,7 +5883,7 @@ texturedPolygonMT(SDL_Surface *dst, const Sint16 *vx, const Sint16 *vy, int n,
     /*
      * Check visibility of clipping rectangle
      */
-    if ((dst->clip_rect.w == 0) || (dst->clip_rect.h == 0)) {
+    if ((GFX_CLIP_RECT(dst).w == 0) || (GFX_CLIP_RECT(dst).h == 0)) {
         return (0);
     }
 
@@ -6238,7 +6241,7 @@ int characterColor(SDL_Surface * dst, Sint16 x, Sint16 y, char c, Uint32 color)
 	/*
 	* Check visibility of clipping rectangle
 	*/
-	if ((dst->clip_rect.w==0) || (dst->clip_rect.h==0)) {
+    if ((GFX_CLIP_RECT(dst).w==0) || (GFX_CLIP_RECT(dst).h==0)) {
 		return(0);
 	}
 
@@ -6247,22 +6250,22 @@ int characterColor(SDL_Surface * dst, Sint16 x, Sint16 y, char c, Uint32 color)
 	* test if bounding box of character is visible
 	*/
 
-	left = dst->clip_rect.x;
+    left = GFX_CLIP_RECT(dst).x;
 	x2 = x + charWidthLocal;
 	if (x2<left) {
 		return(0);
 	}
-	right = dst->clip_rect.x + dst->clip_rect.w - 1;
+    right = GFX_CLIP_RECT(dst).x + GFX_CLIP_RECT(dst).w - 1;
 	x1 = x;
 	if (x1>right) {
 		return(0);
 	}
-	top = dst->clip_rect.y;
+    top = GFX_CLIP_RECT(dst).y;
 	y2 = y + charHeightLocal;
 	if (y2<top) {
 		return(0);
 	}
-	bottom = dst->clip_rect.y + dst->clip_rect.h - 1;
+    bottom = GFX_CLIP_RECT(dst).y + GFX_CLIP_RECT(dst).h - 1;
 	y1 = y;
 	if (y1>bottom) {
 		return(0);
@@ -6321,7 +6324,7 @@ int characterColor(SDL_Surface * dst, Sint16 x, Sint16 y, char c, Uint32 color)
 		gfxPrimitivesFontColor[ci] = color;
 
 		/* Lock font-surface */
-		if (SDL_LockSurface(gfxPrimitivesFont[ci]) != 0)
+        if (GFX_LockSurface(gfxPrimitivesFont[ci]) < 0)
 			return (-1);
 
 		/*
@@ -6369,7 +6372,9 @@ int characterColor(SDL_Surface * dst, Sint16 x, Sint16 y, char c, Uint32 color)
 	/*
 	* Draw bitmap onto destination surface
 	*/
-	result = SDL_BlitSurface(gfxPrimitivesFont[ci], &srect, dst, &drect);
+    result = GFX_BlitSurfaceSuccess(gfxPrimitivesFont[ci], &srect, dst, &drect)
+                     ? 0
+                     : -1;
 
 	return (result);
 }
@@ -6755,7 +6760,7 @@ int _bresenhamIterate(SDL_gfxBresenhamIterator *b)
 \param y Y coordinate of point.
 \param d1 Direction square/diagonal.
 */
-void _murphyParaline(SDL_gfxMurphyIterator *m, Sint16 x, Sint16 y, int d1)
+int _murphyParaline(SDL_gfxMurphyIterator *m, Sint16 x, Sint16 y, int d1)
 {
 	int p;
 	d1 = -d1;
@@ -6763,9 +6768,11 @@ void _murphyParaline(SDL_gfxMurphyIterator *m, Sint16 x, Sint16 y, int d1)
 	/*
 	* Lock the surface
 	*/
-	if (SDL_MUSTLOCK(m->dst)) {
-		SDL_LockSurface(m->dst);
-	}
+    if (SDL_MUSTLOCK(m->dst)) {
+        if (GFX_LockSurface(m->dst) < 0) {
+            return (-1);
+        }
+    }
 
 	for (p = 0; p <= m->u; p++) {
 
@@ -6800,6 +6807,8 @@ void _murphyParaline(SDL_gfxMurphyIterator *m, Sint16 x, Sint16 y, int d1)
 
 	m->tempx = x;
 	m->tempy = y;
+
+    return (0);
 }
 
 /*!
@@ -6817,7 +6826,7 @@ void _murphyParaline(SDL_gfxMurphyIterator *m, Sint16 x, Sint16 y, int d1)
 \param ml2y Y coordinate of a point.
 
 */
-void _murphyIteration(SDL_gfxMurphyIterator *m, Uint8 miter,
+int _murphyIteration(SDL_gfxMurphyIterator *m, Uint8 miter,
 					  Uint16 ml1bx, Uint16 ml1by, Uint16 ml2bx, Uint16 ml2by,
 					  Uint16 ml1x, Uint16 ml1y, Uint16 ml2x, Uint16 ml2y)
 {
@@ -6882,9 +6891,11 @@ void _murphyIteration(SDL_gfxMurphyIterator *m, Uint8 miter,
 			/*
 			* Lock the surface
 			*/
-			if (SDL_MUSTLOCK(m->dst)) {
-				SDL_LockSurface(m->dst);
-			}
+            if (SDL_MUSTLOCK(m->dst)) {
+                if (GFX_LockSurface(m->dst) < 0) {
+                    return (-1);
+                }
+            }
 
 			_bresenhamInitialize(&b, m2x, m2y, m1x, m1y);
 			do {
@@ -6931,6 +6942,8 @@ void _murphyIteration(SDL_gfxMurphyIterator *m, Uint8 miter,
 	m->first1y = ml1by;
 	m->first2x = ml2bx;
 	m->first2y = ml2by;
+
+    return (0);
 }
 
 #define HYPOT(x, y) sqrt((double)(x) * (double)(x) + (double)(y) * (double)(y))
@@ -6949,7 +6962,7 @@ Draws lines parallel to ideal line.
 \param miter Iteration count.
 
 */
-void _murphyWideline(SDL_gfxMurphyIterator *m, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2, Uint8 width, Uint8 miter)
+int _murphyWideline(SDL_gfxMurphyIterator *m, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2, Uint8 width, Uint8 miter)
 {
 	float offset = (float)width / 2.f;
 
@@ -7044,7 +7057,9 @@ void _murphyWideline(SDL_gfxMurphyIterator *m, Sint16 x1, Sint16 y1, Sint16 x2, 
 
 	for (q = 0; dd <= tk; q++) {	/* outer loop, stepping perpendicular to line */
 
-		_murphyParaline(m, ptx, pty, d1);	/* call to inner loop - right edge */
+        if (_murphyParaline(m, ptx, pty, d1) < 0) {
+            return (-1);
+        }	/* call to inner loop - right edge */
 		if (q == 0) {
 			ml1x = ptx;
 			ml1y = pty;
@@ -7098,10 +7113,14 @@ void _murphyWideline(SDL_gfxMurphyIterator *m, Sint16 x1, Sint16 y1, Sint16 x2, 
 				}
 				d1 += m->kd;
 				if (dd > tk) {
-					_murphyIteration(m, miter, ml1bx, ml1by, ml2bx, ml2by, ml1x, ml1y, ml2x, ml2y);
-					return;	/* breakout on the extra line */
+                    if (_murphyIteration(m, miter, ml1bx, ml1by, ml2bx, ml2by, ml1x, ml1y, ml2x, ml2y) < 0) {
+                        return (-1);
+                    }
+                    return (0);	/* breakout on the extra line */
 				}
-				_murphyParaline(m, ptx, pty, d1);
+                if (_murphyParaline(m, ptx, pty, d1) < 0) {
+                    return (-1);
+                }
 				if (m->oct2 == 0) {
 					if (m->quad4 == 0) {
 						pty++;
@@ -7118,7 +7137,11 @@ void _murphyWideline(SDL_gfxMurphyIterator *m, Sint16 x1, Sint16 y1, Sint16 x2, 
 		d0 += m->kv;
 	}
 
-	_murphyIteration(m, miter, ml1bx, ml1by, ml2bx, ml2by, ml1x, ml1y, ml2x, ml2y);
+    if (_murphyIteration(m, miter, ml1bx, ml1by, ml2bx, ml2by, ml1x, ml1y, ml2x, ml2y) < 0) {
+        return (-1);
+    }
+
+    return (0);
 }
 
 
@@ -7145,8 +7168,12 @@ int thickLineColor(SDL_Surface * dst, Sint16 x1, Sint16 y1, Sint16 x2, Sint16 y2
 	m.dst = dst;
 	m.color = color;
 
-	_murphyWideline(&m, x1, y1, x2, y2, width, 0);
-	_murphyWideline(&m, x1, y1, x2, y2, width, 1);
+    if (_murphyWideline(&m, x1, y1, x2, y2, width, 0) < 0) {
+        return (-1);
+    }
+    if (_murphyWideline(&m, x1, y1, x2, y2, width, 1) < 0) {
+        return (-1);
+    }
 
 	return(0);
 }

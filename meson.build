@@ -80,30 +80,133 @@ sdl_mixer = '@0@_mixer'.format(sdl)
 sdl_ttf = '@0@_ttf'.format(sdl)
 sdl_image = '@0@_image'.format(sdl)
 
+sdl_version = sdl_api == 3 ? '>= 3.4.0' : '>= 2.0.20'
+sdl_mixer_version = sdl_api == 3 ? '>= 3.2.2' : '>= 2.0.4'
+sdl_ttf_version = sdl_api == 3 ? '>= 3.2.2' : '>= 2.0.18'
+sdl_image_version = sdl_api == 3 ? '>= 3.4.0' : '>= 2.0.5'
+
+message('Building pygame-ce with SDL@0@'.format(sdl_api))
+
 if sdl_api == 3
-    add_global_arguments('-DPG_SDL3=1', '-DSDL_ENABLE_OLD_NAMES=1', language: 'c')
+    add_global_arguments('-DPG_SDL3=1', '-DSDL_DISABLE_OLD_NAMES', '-DNO_SDL2=1', language: 'c')
 endif
 
 pg_inc_dirs = []
 pg_lib_dirs = []
 
-if plat == 'emscripten-pygbag'
+webgpu_dep = disabler()
+webgpu_sources = []
+webgpu_include_dirs = []
+if get_option('webgpu').enabled()
+    if sdl_api != 3
+        error('WebGPU support requires an SDL3 build.')
+    endif
+    sdl3webgpu_root = get_option('sdl3webgpu_root')
+    if sdl3webgpu_root == ''
+        error('webgpu=enabled requires -Dsdl3webgpu_root=/path/to/sdl3webgpu.')
+    endif
+    sdl3webgpu_dir = meson.current_source_dir() / sdl3webgpu_root
+    sdl3webgpu_source = sdl3webgpu_dir / 'sdl3webgpu.c'
+    if not fs.is_file(sdl3webgpu_source)
+        error('Could not find sdl3webgpu.c in @0@.'.format(sdl3webgpu_dir))
+    endif
+
+    webgpu_root = get_option('webgpu_root')
+    webgpu_include_dirs = include_directories(sdl3webgpu_dir)
+    webgpu_link_args = []
+    webgpu_c_args = []
+    if plat.startswith('emscripten')
+        webgpu_link_args += '-sUSE_WEBGPU=1'
+    else
+        if webgpu_root == ''
+            error('Native webgpu=enabled requires -Dwebgpu_root=/path/to/webgpu.')
+        endif
+        webgpu_root_dir = meson.current_source_dir() / webgpu_root
+        webgpu_include_dirs += include_directories(webgpu_root_dir / 'include')
+        webgpu_lib = cc.find_library('webgpu', dirs: [webgpu_root_dir / 'lib'])
+        webgpu_dep = declare_dependency(
+            include_directories: webgpu_include_dirs,
+            dependencies: webgpu_lib,
+        )
+    endif
+    if host_machine.system() == 'darwin'
+        webgpu_c_args += ['-x', 'objective-c']
+        webgpu_link_args += ['-framework', 'CoreVideo', '-framework', 'IOKit',
+                             '-framework', 'QuartzCore', '-framework', 'Cocoa']
+    endif
+    if webgpu_dep.found()
+        webgpu_dep = declare_dependency(
+            include_directories: webgpu_include_dirs,
+            dependencies: webgpu_dep,
+            link_args: webgpu_link_args,
+        )
+    else
+        webgpu_dep = declare_dependency(
+            include_directories: webgpu_include_dirs,
+            link_args: webgpu_link_args,
+        )
+    endif
+    add_global_arguments('-DPYGAME_SDL3WEBGPU=1', language: 'c')
+    webgpu_sources = ['_sdl3webgpu.c', sdl3webgpu_source]
+endif
+
+if plat.startswith('emscripten') and sdl_api == 3
+    wasm_sdl_root = get_option('emscripten_sdl_root')
+    if wasm_sdl_root == ''
+        error('SDL3 Emscripten builds require -Demscripten_sdl_root=/path/to/SDL3.')
+    endif
+    wasm_sdl_dir = meson.current_source_dir() / wasm_sdl_root
+    wasm_sdl_include = include_directories(wasm_sdl_dir / 'include')
+    wasm_freetype_include = include_directories(wasm_sdl_dir / 'include' / 'freetype2')
+    wasm_sdl_link = ['-L@0@'.format(wasm_sdl_dir / 'lib')]
+    webgl_flags = ['-sMIN_WEBGL_VERSION=1', '-sMAX_WEBGL_VERSION=2']
+    add_global_arguments(webgl_flags, language: 'c')
+    add_global_link_arguments(webgl_flags, language: 'c')
     sdl_dep = declare_dependency(
-        link_args: ['-lSDL2'],
+        include_directories: wasm_sdl_include,
+        link_args: wasm_sdl_link + ['-lSDL3', '-lhtml5'],
     )
     sdl_image_dep = declare_dependency(
-        link_args: ['-lSDL2_image'],
+        include_directories: wasm_sdl_include,
+        link_args: wasm_sdl_link + [
+            '-lSDL3_image', '-lwebp', '-lsharpyuv', '-lwebpdemux', '-lwebpmux',
+            '-lpng16', '-lzlibstatic',
+        ],
     )
     sdl_mixer_dep = declare_dependency(
-        link_args: ['-lSDL2_mixer_ogg', '-logg', '-lvorbis'],
+        include_directories: wasm_sdl_include,
+        link_args: wasm_sdl_link + ['-lSDL3_mixer'],
     )
     freetype_dep = declare_dependency(
-        link_args: ['-lfreetype', '-lharfbuzz']
+        include_directories: [wasm_sdl_include, wasm_freetype_include],
+        link_args: wasm_sdl_link
     )
     sdl_ttf_dep = declare_dependency(
-        link_args: ['-lSDL2_ttf'],
+        include_directories: wasm_sdl_include,
+        link_args: wasm_sdl_link + ['-lSDL3_ttf'],
         dependencies: [freetype_dep]
     )
+endif
+
+if plat == 'emscripten-pygbag'
+    if sdl_api != 3
+        sdl_dep = declare_dependency(
+            link_args: ['-lSDL2'],
+        )
+        sdl_image_dep = declare_dependency(
+            link_args: ['-lSDL2_image'],
+        )
+        sdl_mixer_dep = declare_dependency(
+            link_args: ['-lSDL2_mixer_ogg', '-logg', '-lvorbis'],
+        )
+        freetype_dep = declare_dependency(
+            link_args: ['-lfreetype', '-lharfbuzz']
+        )
+        sdl_ttf_dep = declare_dependency(
+            link_args: ['-lSDL2_ttf'],
+            dependencies: [freetype_dep]
+        )
+    endif
 elif plat == 'emscripten-pyodide'
     # Check out before-build attribute in [tool.cibuildwheel.pyodide] section
     # of pyproject.toml to see how these dependencies were installed.
@@ -111,36 +214,38 @@ elif plat == 'emscripten-pyodide'
     add_global_arguments(wasm_exceptions, language: 'c')
     add_global_link_arguments(wasm_exceptions, language: 'c')
 
-    sdl_flags = ['-sUSE_SDL=2']
-    freetype_flags = ['-sUSE_FREETYPE=1']
-    sdl_dep = declare_dependency(
-        compile_args: sdl_flags,
-        link_args: sdl_flags + ['-lSDL2', '-lhtml5'],
-    )
-    sdl_image_dep = declare_dependency(
-        link_args: [
-            '-lSDL2_image-bmp-gif-jpg-lbm-pcx-png-pnm-qoi-svg-tga-xcf-xpm-xv-wasm-sjlj',
-            '-ljpeg',
-            '-lpng-legacysjlj',
-        ],
-    )
-    sdl_mixer_dep = declare_dependency(
-        link_args: [
-            '-lSDL2_mixer-mid-mod-mp3-ogg',
-            '-lmodplug',
-            '-lmpg123',
-            '-logg',
-            '-lvorbis'
-        ],
-    )
-    freetype_dep = declare_dependency(
-        compile_args: freetype_flags,
-        link_args: freetype_flags + ['-lfreetype-legacysjlj', '-lharfbuzz']
-    )
-    sdl_ttf_dep = declare_dependency(
-        link_args: ['-lSDL2_ttf'],
-        dependencies: [freetype_dep]
-    )
+    if sdl_api != 3
+        sdl_flags = ['-sUSE_SDL=2']
+        freetype_flags = ['-sUSE_FREETYPE=1']
+        sdl_dep = declare_dependency(
+            compile_args: sdl_flags,
+            link_args: sdl_flags + ['-lSDL2', '-lhtml5'],
+        )
+        sdl_image_dep = declare_dependency(
+            link_args: [
+                '-lSDL2_image-bmp-gif-jpg-lbm-pcx-png-pnm-qoi-svg-tga-xcf-xpm-xv-wasm-sjlj',
+                '-ljpeg',
+                '-lpng-legacysjlj',
+            ],
+        )
+        sdl_mixer_dep = declare_dependency(
+            link_args: [
+                '-lSDL2_mixer-mid-mod-mp3-ogg',
+                '-lmodplug',
+                '-lmpg123',
+                '-logg',
+                '-lvorbis'
+            ],
+        )
+        freetype_dep = declare_dependency(
+            compile_args: freetype_flags,
+            link_args: freetype_flags + ['-lfreetype-legacysjlj', '-lharfbuzz']
+        )
+        sdl_ttf_dep = declare_dependency(
+            link_args: ['-lSDL2_ttf'],
+            dependencies: [freetype_dep]
+        )
+    endif
 else
 
 if plat == 'win'
@@ -161,10 +266,10 @@ if plat == 'win'
 
         # These are all the dlls that we need. There are no extra DLLs here.
         dlls += [
-            lib_dir / 'SDL2.dll',
-            lib_dir / 'SDL2_image.dll',
-            lib_dir / 'SDL2_mixer.dll',
-            lib_dir / 'SDL2_ttf.dll',
+            lib_dir / '@0@.dll'.format(sdl),
+            lib_dir / '@0@.dll'.format(sdl_image),
+            lib_dir / '@0@.dll'.format(sdl_mixer),
+            lib_dir / '@0@.dll'.format(sdl_ttf),
             lib_dir / 'libFLAC.dll',
             lib_dir / 'libbrotlicommon.dll',
             lib_dir / 'libbrotlidec.dll',
@@ -207,7 +312,7 @@ if plat == 'win'
         endif
 
         pg_inc_dirs += fs.relative_to(prebuilt_dir / 'include', base_dir)
-        pg_inc_dirs += fs.relative_to(prebuilt_dir / 'include' / 'SDL2', base_dir)
+        pg_inc_dirs += fs.relative_to(prebuilt_dir / 'include' / sdl, base_dir)
         pg_inc_dirs += fs.relative_to(prebuilt_dir / 'include' / 'freetype2', base_dir)
         pg_lib_dirs += lib_dir
     elif host_machine.cpu_family().startswith('x86')
@@ -390,7 +495,8 @@ else
 endif
 
 # TODO: add version constraints?
-sdl_dep = dependency(sdl, required: false)
+if not plat.startswith('emscripten')
+sdl_dep = dependency(sdl, version: sdl_version, required: false)
 if not sdl_dep.found()
     sdl_dep = declare_dependency(
         include_directories: pg_inc_dirs,
@@ -399,66 +505,88 @@ if not sdl_dep.found()
 endif
 
 # optional
-sdl_image_dep = dependency(sdl_image, required: false)
-if not sdl_image_dep.found()
-    sdl_image_dep = declare_dependency(
-        include_directories: pg_inc_dirs,
-        dependencies: cc.find_library(
-            sdl_image,
-            dirs: pg_lib_dirs,
-            required: get_option('image'),
-        ),
-    )
+if get_option('image').disabled()
+    sdl_image_dep = disabler()
+else
+    sdl_image_dep = dependency(sdl_image, version: sdl_image_version, required: false)
+    if not sdl_image_dep.found()
+        sdl_image_dep = declare_dependency(
+            include_directories: pg_inc_dirs,
+            dependencies: cc.find_library(
+                sdl_image,
+                dirs: pg_lib_dirs,
+                required: get_option('image'),
+            ),
+        )
+    endif
 endif
 
-sdl_mixer_dep = dependency(sdl_mixer, required: false)
-if not sdl_mixer_dep.found()
-    sdl_mixer_dep = declare_dependency(
-        include_directories: pg_inc_dirs,
-        dependencies: cc.find_library(
-            sdl_mixer,
-            dirs: pg_lib_dirs,
-            required: get_option('mixer'),
-        ),
-    )
+if get_option('mixer').disabled()
+    sdl_mixer_dep = disabler()
+else
+    sdl_mixer_dep = dependency(sdl_mixer, version: sdl_mixer_version, required: false)
+    if not sdl_mixer_dep.found()
+        sdl_mixer_dep = declare_dependency(
+            include_directories: pg_inc_dirs,
+            dependencies: cc.find_library(
+                sdl_mixer,
+                dirs: pg_lib_dirs,
+                required: get_option('mixer'),
+            ),
+        )
+    endif
 endif
 
-sdl_ttf_dep = dependency(sdl_ttf, required: false)
-if not sdl_ttf_dep.found()
-    sdl_ttf_dep = declare_dependency(
-        include_directories: pg_inc_dirs,
-        dependencies: cc.find_library(
-            sdl_ttf,
-            dirs: pg_lib_dirs,
-            required: get_option('font'),
-        ),
-    )
+if get_option('font').disabled()
+    sdl_ttf_dep = disabler()
+else
+    sdl_ttf_dep = dependency(sdl_ttf, version: sdl_ttf_version, required: false)
+    if not sdl_ttf_dep.found()
+        sdl_ttf_dep = declare_dependency(
+            include_directories: pg_inc_dirs,
+            dependencies: cc.find_library(
+                sdl_ttf,
+                dirs: pg_lib_dirs,
+                required: get_option('font'),
+            ),
+        )
+    endif
 endif
 
-freetype_dep = dependency('freetype2', required: false)
-if not freetype_dep.found()
-    freetype_dep = declare_dependency(
-        include_directories: pg_inc_dirs,
-        dependencies: cc.find_library(
-            'freetype',
-            dirs: pg_lib_dirs,
-            required: get_option('freetype'),
-        ),
-    )
+if get_option('freetype').disabled()
+    freetype_dep = disabler()
+else
+    freetype_dep = dependency('freetype2', required: false)
+    if not freetype_dep.found()
+        freetype_dep = declare_dependency(
+            include_directories: pg_inc_dirs,
+            dependencies: cc.find_library(
+                'freetype',
+                dirs: pg_lib_dirs,
+                required: get_option('freetype'),
+            ),
+        )
+    endif
 endif
+
+endif # not emscripten
 
 endif # emscripten
 
-portmidi_dep = dependency('portmidi', required: false)
-if not portmidi_dep.found() and not plat.startswith('emscripten')
-    portmidi_dep = declare_dependency(
-        include_directories: pg_inc_dirs,
-        dependencies: cc.find_library(
-            'portmidi',
-            dirs: pg_lib_dirs,
-            required: get_option('midi'),
-        ),
-    )
+if get_option('midi').disabled()
+    portmidi_dep = disabler()
+else
+    portmidi_dep = dependency('portmidi', required: false)
+    if not portmidi_dep.found() and not plat.startswith('emscripten')
+        portmidi_dep = declare_dependency(
+            include_directories: pg_inc_dirs,
+            dependencies: cc.find_library(
+                'portmidi',
+                dirs: pg_lib_dirs,
+                required: get_option('midi'),
+            ),
+        )
+    endif
 endif
 
 portmidi_deps = [portmidi_dep]
@@ -484,6 +612,7 @@ pg_base_deps = [sdl_dep, py_dep]
 
 summary(
     {
+        'SDL API': sdl_api,
         sdl: sdl_dep.found(),
         sdl_image: sdl_image_dep.found(),
         sdl_mixer: sdl_mixer_dep.found(),

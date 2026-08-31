@@ -1,10 +1,13 @@
 #ifndef BASE_H
 #define BASE_H
 
+#if !defined(BUILD_STATIC)
 #define NO_PYGAME_C_API
+#endif
 #define PYGAMEAPI_BASE_INTERNAL
 
 #include "pygame.h"
+#undef PYGAMEAPI_BASE_INTERNAL
 
 #include <signal.h>
 #include "doc/pygame_doc.h"

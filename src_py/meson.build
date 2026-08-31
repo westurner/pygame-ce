@@ -14,7 +14,6 @@ python_sources = files(
     'macosx.py',
     'midi.py',
     'pkgdata.py',
-    'sndarray.py',
     'sprite.py',
     'surfarray.py',
     'sysfont.py',
@@ -23,9 +22,13 @@ python_sources = files(
 )
 py.install_sources(python_sources, subdir: pg)
 
+if sdl_api != 3
+    py.install_sources('sndarray.py', subdir: pg)
+endif
+
 # if not building font, install use ftfont for font.py
 if not sdl_ttf_dep.found() and freetype_dep.found()
-    py.install_sources('ftfont.py', subdir: pg, rename: 'font.py')
+    install_data('ftfont.py', install_dir: pg_dir, rename: 'font.py', install_tag: 'pg-tag')
 endif
 
 if sdl_api == 3
@@ -43,6 +46,10 @@ endif
 
 install_data(data_files, install_dir: pg_dir, install_tag: 'pg-tag')
 
-subdir('_sdl2')
+if sdl_api != 3
+    subdir('_sdl2')
+else
+    py.install_sources(files('_sdl2/__init__.py'), subdir: pg / '_sdl2')
+endif
 subdir('__pyinstaller')
 subdir('__briefcase')

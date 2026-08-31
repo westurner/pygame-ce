@@ -46,7 +46,7 @@ static const char pg_default_errors[] = "backslashreplace";
 
 static PyObject *os_module = NULL;
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
 static Sint64
 _pg_rw_size(void *);
 static Sint64
@@ -299,7 +299,7 @@ pg_EncodeFilePath(PyObject *obj, PyObject *eclass)
 static int
 pgRWops_IsFileObject(SDL_RWops *rw)
 {
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
     SDL_PropertiesID props = SDL_GetIOProperties(rw);
     if (!props) {
         // pgRWops_IsFileObject doesn't have any error checking facility
@@ -312,7 +312,7 @@ pgRWops_IsFileObject(SDL_RWops *rw)
 #endif
 }
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
 static Sint64
 _pg_rw_size(void *userdata)
 {
@@ -387,7 +387,7 @@ end:
     return retval;
 }
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
 static size_t
 _pg_rw_write(void *userdata, const void *ptr, size_t size,
              SDL_IOStatus *status)
@@ -403,8 +403,19 @@ _pg_rw_write(SDL_RWops *context, const void *ptr, size_t size, size_t num)
     PyObject *result;
     size_t retval;
 
+#ifdef PG_SDL3
+    if (status) {
+        *status = SDL_IO_STATUS_READY;
+    }
+#endif
+
     if (!helper->write) {
-        return -1;
+#ifdef PG_SDL3
+        if (status) {
+            *status = SDL_IO_STATUS_ERROR;
+        }
+#endif
+        return 0;
     }
 
     PyGILState_STATE state = PyGILState_Ensure();
@@ -413,12 +424,17 @@ _pg_rw_write(SDL_RWops *context, const void *ptr, size_t size, size_t num)
                                    (Py_ssize_t)size * num);
     if (!result) {
         PyErr_Print();
-        retval = -1;
+#ifdef PG_SDL3
+        if (status) {
+            *status = SDL_IO_STATUS_ERROR;
+        }
+#endif
+        retval = 0;
         goto end;
     }
 
     Py_DECREF(result);
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
     retval = size;
 #else
     retval = num;
@@ -429,7 +445,7 @@ end:
     return retval;
 }
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
 static bool
 _pg_rw_close(void *userdata)
 {
@@ -449,7 +465,7 @@ _pg_rw_close(SDL_RWops *context)
         result = PyObject_CallNoArgs(helper->close);
         if (!result) {
             PyErr_Print();
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
             retval = false;
 #else
             retval = -1;
@@ -466,7 +482,7 @@ _pg_rw_close(SDL_RWops *context)
 
     PyMem_Free(helper);
     PyGILState_Release(state);
-#if !SDL_VERSION_ATLEAST(3, 0, 0)
+#ifndef PG_SDL3
     SDL_FreeRW(context);
 #endif
     return retval;
@@ -491,7 +507,7 @@ pgRWops_FromFileObject(PyObject *obj)
         return NULL;
     }
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
     SDL_IOStreamInterface iface;
     SDL_INIT_INTERFACE(&iface);
     iface.size = _pg_rw_size;
@@ -543,7 +559,7 @@ pgRWops_FromFileObject(PyObject *obj)
     return rw;
 }
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
 static Sint64
 _pg_rw_seek(void *userdata, Sint64 offset, SDL_IOWhence whence)
 {
@@ -596,7 +612,7 @@ end:
     return retval;
 }
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
 static size_t
 _pg_rw_read(void *userdata, void *ptr, size_t size, SDL_IOStatus *status)
 {
@@ -611,8 +627,19 @@ _pg_rw_read(SDL_RWops *context, void *ptr, size_t size, size_t maxnum)
     PyObject *result;
     Py_ssize_t retval;
 
+#ifdef PG_SDL3
+    if (status) {
+        *status = SDL_IO_STATUS_READY;
+    }
+#endif
+
     if (!helper->read) {
-        return -1;
+#ifdef PG_SDL3
+        if (status) {
+            *status = SDL_IO_STATUS_ERROR;
+        }
+#endif
+        return 0;
     }
 
     PyGILState_STATE state = PyGILState_Ensure();
@@ -620,24 +647,51 @@ _pg_rw_read(SDL_RWops *context, void *ptr, size_t size, size_t maxnum)
                                    (unsigned long long)size * maxnum);
     if (!result) {
         PyErr_Print();
-        retval = -1;
+#ifdef PG_SDL3
+        if (status) {
+            *status = SDL_IO_STATUS_ERROR;
+        }
+#endif
+        retval = 0;
         goto end;
     }
 
     if (!PyBytes_Check(result)) {
         Py_DECREF(result);
+        PyErr_SetString(PyExc_TypeError, "read() should return bytes");
         PyErr_Print();
-        retval = -1;
+#ifdef PG_SDL3
+        if (status) {
+            *status = SDL_IO_STATUS_ERROR;
+        }
+#endif
+        retval = 0;
         goto end;
     }
 
     retval = PyBytes_GET_SIZE(result);
-    if (retval) {
+    if ((size != 0 && maxnum != 0 && size > (size_t)-1 / maxnum) ||
+        (size_t)retval > size * maxnum) {
+        Py_DECREF(result);
+#ifdef PG_SDL3
+        if (status) {
+            *status = SDL_IO_STATUS_ERROR;
+        }
+#endif
+        retval = 0;
+        goto end;
+    }
+    if (retval > 0) {
         memcpy(ptr, PyBytes_AsString(result), retval);
-#if !SDL_VERSION_ATLEAST(3, 0, 0)
+#ifndef PG_SDL3
         retval /= size;
 #endif
     }
+#ifdef PG_SDL3
+    if (retval == 0 && status) {
+        *status = SDL_IO_STATUS_EOF;
+    }
+#endif
 
     Py_DECREF(result);
 
@@ -690,11 +744,7 @@ _rwops_from_pystr(PyObject *obj, char **extptr)
                     /* If out of memory, decref oencoded to be safe, and try
                      * to close out `rw` as well. */
                     Py_DECREF(oencoded);
-#if SDL_VERSION_ATLEAST(3, 0, 0)
-                    if (!SDL_RWclose(rw)) {
-#else
-                    if (SDL_RWclose(rw) < 0) {
-#endif
+                    if (!PG_CloseIO(rw)) {
                         PyErr_SetString(PyExc_IOError, SDL_GetError());
                     }
                     return (SDL_RWops *)PyErr_NoMemory();

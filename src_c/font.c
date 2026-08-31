@@ -710,7 +710,7 @@ font_render(PyObject *self, PyObject *args, PyObject *kwds)
             /* If an explicit background was provided and the rendering options
             resolve to Render_Solid, that needs to be explicitly handled. */
             if (surf != NULL && bg_rgba_obj != Py_None) {
-                SDL_SetColorKey(surf, 0, 0);
+                PG_SetSurfaceColorKey(surf, SDL_FALSE, 0);
                 SDL_Palette *palette = PG_GetSurfacePalette(surf);
                 if (palette) {
                     palette->colors[0].r = backg.r;
@@ -1217,12 +1217,10 @@ font_dealloc(PyFontObject *self)
 {
     TTF_Font *font = PyFont_AsFont(self);
     if (font && font_initialized) {
-        // In SDL3_ttf, it seems that closing a font after its library was
-        // destroyed segfaults. So only close if same generation.
-        // TODO SDL3:
-        // TTF docs say "A well-written program should call TTF_CloseFont()
-        // on any open fonts before calling this function!"
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+        /* SDL3_ttf can crash when a font is closed after TTF_Quit(). The
+         * generation check intentionally leaves such fonts for SDL3_ttf to
+         * release during its shutdown. */
+#ifdef PG_SDL3
         if (self->ttf_init_generation == current_ttf_generation) {
             TTF_CloseFont(font);
         }
@@ -1323,15 +1321,15 @@ font_init(PyFontObject *self, PyObject *args, PyObject *kwds)
         fontsize = 1;
     }
 
-    if (SDL_RWsize(rw) <= 0) {
+    if (PG_SizeIO(rw) <= 0) {
         PyErr_Format(PyExc_ValueError,
                      "Font file object has an invalid file size: %lld",
-                     SDL_RWsize(rw));
+                     PG_SizeIO(rw));
         goto error;
     }
 
     Py_BEGIN_ALLOW_THREADS;
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
     /* TODO: can consider supporting float in python API */
     font = TTF_OpenFontIO(rw, 1, (float)fontsize);
 #else
@@ -1375,7 +1373,7 @@ static PyObject *
 get_ttf_version(PyObject *self, PyObject *args, PyObject *kwargs)
 {
     int linked = 1; /* Default is linked version. */
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
     int version = SDL_TTF_VERSION;
 #else
     SDL_version version;
@@ -1389,7 +1387,7 @@ get_ttf_version(PyObject *self, PyObject *args, PyObject *kwargs)
     }
 
     if (linked) {
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
         version = TTF_Version();
 #else
         version = *TTF_Linked_Version();

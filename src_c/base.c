@@ -51,7 +51,7 @@ int pg_env_blend_alpha_SDL2 = 0;
 int
 pg_CheckSDLVersions(void)
 {
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
     int compiled = SDL_VERSION;
     int linked = SDL_GetVersion();
 #else
@@ -217,7 +217,7 @@ pg_init(PyObject *self, PyObject *_null)
         /* IMPPREFIX "_sdl2.controller", Is this required? Comment for now*/
         NULL};
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
     // In SDL3, specify that signal handlers should not be enabled.
     // By default, unlike SDL2, these signal handlers convert into QUIT
     // events. However, if QUIT events / events aren't being handled,
@@ -271,7 +271,7 @@ PyObject *
 pg_get_sdl_version(PyObject *self, PyObject *args, PyObject *kwargs)
 {
     int linked = 1; /* Default is linked version. */
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
     int version = SDL_VERSION;
 #else
     SDL_version version;
@@ -285,7 +285,7 @@ pg_get_sdl_version(PyObject *self, PyObject *args, PyObject *kwargs)
     }
 
     if (linked) {
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
         version = SDL_GetVersion();
 #else
         SDL_GetVersion(&version);
@@ -2273,7 +2273,11 @@ error:
 
 #if defined(BUILD_STATIC)
 
+#ifdef PG_SDL3
+#include <SDL3_ttf/SDL_ttf.h>
+#else
 #include <SDL_ttf.h>
+#endif
 
 #undef WITH_THREAD
 
@@ -2422,11 +2426,19 @@ PyInit_image(void);
 PyMODINIT_FUNC
 PyInit_mask(void);
 
+#ifndef PG_SDL3
 PyMODINIT_FUNC
 PyInit_mixer_music(void);
 
 PyMODINIT_FUNC
 PyInit_pg_mixer(void);
+#else
+PyMODINIT_FUNC
+PyInit__base_audio(void);
+
+PyMODINIT_FUNC
+PyInit__sdl3_mixer_c(void);
+#endif
 
 PyMODINIT_FUNC
 PyInit_pg_math(void);
@@ -2460,6 +2472,11 @@ PyInit_window(void);
 
 PyMODINIT_FUNC
 PyInit__render(void);
+
+#if defined(PYGAME_SDL3WEBGPU)
+PyMODINIT_FUNC
+PyInit__sdl3webgpu(void);
+#endif
 
 // pygame _sdl2
 #if !defined(NO_SDL2)
@@ -2621,8 +2638,13 @@ PyInit_pygame_static()
     load_submodule("pygame", PyInit_mask(), "mask");
     load_submodule("pygame", PyInit_mouse(), "mouse");
 
+#ifndef PG_SDL3
     load_submodule("pygame", PyInit_pg_mixer(), "mixer");
     load_submodule("pygame.mixer", PyInit_mixer_music(), "music");
+#else
+    load_submodule("pygame", PyInit__base_audio(), "_base_audio");
+    load_submodule("pygame", PyInit__sdl3_mixer_c(), "_sdl3_mixer_c");
+#endif
 
     // base, color, rect, bufferproxy, surflock, surface
     load_submodule("pygame", PyInit_window(), "window");
@@ -2630,6 +2652,10 @@ PyInit_pygame_static()
     // base, color, rect, surflock, surface, window
     load_submodule("pygame", PyInit_display(), "display");
     load_submodule("pygame", PyInit__render(), "_render");
+
+#if defined(PYGAME_SDL3WEBGPU)
+    load_submodule("pygame", PyInit__sdl3webgpu(), "_sdl3webgpu");
+#endif
 
     load_submodule("pygame", PyInit_pixelarray(), "pixelarray");
 
@@ -2736,9 +2762,13 @@ PyInit_pygame_static()
 
 #include "font.c"
 
+#ifndef PG_SDL3
 #include "mixer.c"
-
 #include "music.c"
+#else
+#include "_base_audio.c"
+#include "_sdl3_mixer_c.c"
+#endif
 
 #include "gfxdraw.c"
 
@@ -2749,11 +2779,13 @@ PyInit_pygame_static()
 #include "pixelcopy.c"
 #include "newbuffer.c"
 
+#ifndef PG_SDL3
 #include "_sdl2/controller.c"
 // #include "_sdl2/controller_old.c"
 // #include "_sdl2/mixer.c"
 #include "_sdl2/touch.c"
 // #include "_sdl2/sdl2.c"
+#endif
 
 #include "transform.c"
 // that remove some warnings

@@ -82,7 +82,7 @@ pg_scancodewrapper_subscript(pgScancodeWrapper *self, PyObject *item)
     if ((index = PyLong_AsLong(item)) == -1 && PyErr_Occurred()) {
         return NULL;
     }
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
     index = SDL_GetScancodeFromKey(index, NULL);
 #else
     index = SDL_GetScancodeFromKey(index);
@@ -169,7 +169,7 @@ static PyObject *
 key_get_pressed(PyObject *self, PyObject *_null)
 {
     int num_keys;
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
     const bool *key_state;
 #else
     const Uint8 *key_state;
@@ -387,7 +387,7 @@ static const struct {
     {1073742054, "right alt"},       /* K_RALT */
     {1073742055, "right meta"},      /* K_RGUI, K_RMETA, K_RSUPER */
     {1073742081, "alt gr"},          /* K_MODE */
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
     {1073742106, "AC Back"}, /* K_AC_BACK */
 #else
     {1073742094, "AC Back"}, /* K_AC_BACK */
@@ -511,7 +511,7 @@ key_get_focused(PyObject *self, PyObject *_null)
 static PyObject *
 key_start_text_input(PyObject *self, PyObject *_null)
 {
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
     /* Can consider making this a method of the Window class, this function
      * just does backcompat */
     SDL_Window *win = pg_GetDefaultWindow();
@@ -532,7 +532,7 @@ key_start_text_input(PyObject *self, PyObject *_null)
 static PyObject *
 key_stop_text_input(PyObject *self, PyObject *_null)
 {
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
     /* Can consider making this a method of the Window class, this function
      * just does backcompat */
     SDL_Window *win = pg_GetDefaultWindow();
@@ -556,6 +556,12 @@ key_set_text_input_rect(PyObject *self, PyObject *obj)
     /* https://wiki.libsdl.org/SDL_SetTextInputRect */
     SDL_Rect *rect, temp;
     SDL_Window *sdlWindow = pg_GetDefaultWindow();
+#ifdef PG_SDL3
+    if (!sdlWindow) {
+        return RAISE(pgExc_SDLError,
+                     "display.set_mode has not been called yet.");
+    }
+#endif
     SDL_Renderer *sdlRenderer = SDL_GetRenderer(sdlWindow);
 
     if (obj == Py_None) {
@@ -579,20 +585,24 @@ key_set_text_input_rect(PyObject *self, PyObject *obj)
         rect2.w = (int)(rect->w * scalex);
         rect2.h = (int)(rect->h * scaley);
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
         /* Should consider how to expose the cursor argument to the user, maybe
          * this should be new API in Window? */
-        SDL_SetTextInputArea(sdlWindow, &rect2, 0);
+        if (!SDL_SetTextInputArea(sdlWindow, &rect2, 0)) {
+            return RAISE(pgExc_SDLError, SDL_GetError());
+        }
 #else
         SDL_SetTextInputRect(&rect2);
 #endif
         Py_RETURN_NONE;
     }
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
+#ifdef PG_SDL3
     /* Should consider how to expose the cursor argument to the user, maybe
      * this should be new API in Window? */
-    SDL_SetTextInputArea(sdlWindow, rect, 0);
+    if (!SDL_SetTextInputArea(sdlWindow, rect, 0)) {
+        return RAISE(pgExc_SDLError, SDL_GetError());
+    }
 #else
     SDL_SetTextInputRect(rect);
 #endif
