@@ -39,12 +39,12 @@ extern "C" {
 #define GFX_SURF_BytesPerPixel(surf) SDL_BYTESPERPIXEL(surf->format)
 #define GFX_FORMAT_BitsPerPixel(format) format->bits_per_pixel
 #define GFX_FORMAT_BytesPerPixel(format) format->bytes_per_pixel
-typedef SDL_PixelFormatDetails GFX_PixelFormat;
+typedef const SDL_PixelFormatDetails GFX_PixelFormat;
 
 static inline GFX_PixelFormat *
 GFX_SURF_FORMAT(SDL_Surface *surface)
 {
-    return (GFX_PixelFormat *)SDL_GetPixelFormatDetails(surface->format);
+    return SDL_GetPixelFormatDetails(surface->format);
 }
 
 static inline SDL_Rect
