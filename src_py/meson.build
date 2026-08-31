@@ -28,7 +28,7 @@ endif
 
 # if not building font, install use ftfont for font.py
 if not sdl_ttf_dep.found() and freetype_dep.found()
-    install_data('ftfont.py', install_dir: pg_dir, rename: 'font.py')
+    install_data('ftfont.py', install_dir: pg_dir, rename: 'font.py', install_tag: 'pg-tag')
 endif
 
 if sdl_api == 3
