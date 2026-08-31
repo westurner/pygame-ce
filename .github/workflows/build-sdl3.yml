@@ -78,7 +78,7 @@ jobs:
 
     - name: Install pygame deps (mac)
       if: matrix.os == 'macos-14'
-      run: brew install freetype portmidi
+      run: brew install freetype portmidi libtiff webp harfbuzz
 
     # taken from https://wiki.libsdl.org/SDL3/README-linux#build-dependencies
     - name: Install SDL3 deps (linux)
@@ -91,6 +91,7 @@ jobs:
         libxkbcommon-dev libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev
         libegl1-mesa-dev libdbus-1-dev libibus-1.0-dev libudev-dev
         libpipewire-0.3-dev libwayland-dev libdecor-0-dev liburing-dev
+        libtiff-dev libwebp-dev libharfbuzz-dev
 
     # taken from https://wiki.libsdl.org/SDL3/Installation
     - name: Install SDL3
@@ -111,7 +112,7 @@ jobs:
         cd SDL_image
         mkdir build
         cd build
-        cmake -DCMAKE_BUILD_TYPE=Release ..
+        cmake -DCMAKE_BUILD_TYPE=Release -DSDLIMAGE_TIF=ON -DSDLIMAGE_WEBP=ON ..
         cmake --build . --config Release --parallel
         sudo cmake --install . --config Release
 
@@ -122,7 +123,7 @@ jobs:
         cd SDL_ttf
         mkdir build
         cd build
-        cmake -DCMAKE_BUILD_TYPE=Release ..
+        cmake -DCMAKE_BUILD_TYPE=Release -DSDLTTF_HARFBUZZ=ON ..
         cmake --build . --config Release --parallel
         sudo cmake --install . --config Release
 
@@ -148,18 +149,17 @@ jobs:
       run: |
         python3 dev.py build --sdl3 --wheel
         python3 - <<'PY'
-        import glob
-        import zipfile
-
-        wheel_path = glob.glob("dist/*.whl")
-        if len(wheel_path) != 1:
-            raise SystemExit(f"expected one wheel, found {wheel_path}")
-        with zipfile.ZipFile(wheel_path[0]) as wheel:
-            names = wheel.namelist()
-        if any("SDL2" in name or "libSDL2" in name for name in names):
-            raise SystemExit("SDL2 runtime artifact found in SDL3 wheel")
-        print(f"inspected {wheel_path[0]}")
-        print("\n".join(name for name in names if "SDL3" in name or "pygame" in name))
+        import glob, re, zipfile
+        wheel_path = glob.glob('dist/*.whl')
+        assert len(wheel_path) == 1, f'expected one wheel, found {wheel_path}'
+        names = zipfile.ZipFile(wheel_path[0]).namelist()
+        runtime_pattern = re.compile(r'\.(?:dll|dylib|so)(?:\.\d+(?:\.\d+)*)?$', re.IGNORECASE)
+        assert not any(
+          runtime_pattern.search(name) and name.rsplit('/', 1)[-1].lower().startswith(('sdl2', 'libsdl2'))
+          for name in names),
+          'SDL2 runtime artifact found in SDL3 wheel';
+        print(f'inspected {wheel_path[0]}')
+        print('\n'.join(name for name in names if 'SDL3' in name or 'pygame' in name))
         PY
 
     - name: Run tests

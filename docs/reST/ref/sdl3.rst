@@ -79,18 +79,18 @@ available for the legacy SDL2 WebAssembly builds.
 The legacy SDL2 WebAssembly builds remain unchanged; the experimental SDL3
 WebAssembly builds are validated by separate build and runtime gates.
 
-```mermaid
-flowchart TD
-    A[SDL-aware pygame Cython implementation] --> B[pygame-owned pgsdl adapter API]
-    B --> C[SDL2 adapter]
-    B --> D[SDL3 adapter]
-    C --> E[Native SDL2 and existing WASM]
-    D --> F[Native SDL3]
-    D --> G[Emscripten SDL3]
-    D --> H[Pyodide SDL3]
-    I[Reusable web dependency bundle] --> G
-    I --> H
-```
+.. code-block:: text
+
+   flowchart TD
+       A[SDL-aware pygame Cython implementation] --> B[pygame-owned pgsdl adapter API]
+       B --> C[SDL2 adapter]
+       B --> D[SDL3 adapter]
+       C --> E[Native SDL2 and existing WASM]
+       D --> F[Native SDL3]
+       D --> G[Emscripten SDL3]
+       D --> H[Pyodide SDL3]
+       I[Reusable web dependency bundle] --> G
+       I --> H
 
 **1. Establish the WebAssembly support contract**
 
@@ -131,14 +131,14 @@ Introduce a pygame-owned adapter interface:
 
 Then move the reusable Cython implementation into a neutral location, for example:
 
-```text
-src_c/cython/pygame/_sdl/
-    audio.pyx
-    video.pyx
-    mixer.pyx
-    sdl.pyx
-    pgsdl.pxd
-```
+.. code-block:: text
+
+   src_c/cython/pygame/_sdl/
+       audio.pyx
+       video.pyx
+       mixer.pyx
+       sdl.pyx
+       pgsdl.pxd
 
 Use thin package-specific wrappers or module entry points so the same implementation can be compiled for both SDL majors.
 
@@ -185,15 +185,15 @@ Keep config_emsdk.py SDL2-only because the legacy build path is already retired 
 
 Create one reusable dependency contract with a layout such as:
 
-```text
-$PG_WASM_SDL_ROOT/
-    include/SDL3/
-    lib/libSDL3.a
-    lib/libSDL3_image.a
-    lib/libSDL3_ttf.a
-    lib/libSDL3_mixer.a
-    lib/*.a
-```
+.. code-block:: text
+
+   $PG_WASM_SDL_ROOT/
+       include/SDL3/
+       lib/libSDL3.a
+       lib/libSDL3_image.a
+       lib/libSDL3_ttf.a
+       lib/libSDL3_mixer.a
+       lib/*.a
 
 The provider can differ by toolchain:
 

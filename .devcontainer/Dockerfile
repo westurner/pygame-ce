@@ -23,6 +23,9 @@ RUN --mount=type=cache,id=var-cache-apt,target=/var/cache/apt,sharing=locked \
         libsdl2-image-dev \
         libsdl2-ttf-dev \
         libsdl2-gfx-dev \
+        libtiff-dev \
+        libwebp-dev \
+        libharfbuzz-dev \
         libportmidi-dev \
         libxcb-xtest0-dev \
         libgl1 \
