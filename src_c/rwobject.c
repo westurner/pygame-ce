@@ -670,7 +670,7 @@ _pg_rw_read(SDL_RWops *context, void *ptr, size_t size, size_t maxnum)
     }
 
     retval = PyBytes_GET_SIZE(result);
-    if ((maxnum != 0 && size > (size_t)-1 / maxnum) ||
+    if ((size != 0 && maxnum != 0 && size > (size_t)-1 / maxnum) ||
         (size_t)retval > size * maxnum) {
         Py_DECREF(result);
 #ifdef PG_SDL3
