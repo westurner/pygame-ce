@@ -23,6 +23,19 @@ def run(command, cwd=None):
 def checkout(source_root, project, version):
     source_dir = source_root / project
     if source_dir.exists():
+        run(
+            [
+                "git",
+                "-C",
+                str(source_dir),
+                "fetch",
+                "--depth",
+                "1",
+                f"https://github.com/libsdl-org/{project}",
+                f"refs/tags/release-{version}",
+            ]
+        )
+        run(["git", "-C", str(source_dir), "checkout", "--detach", "FETCH_HEAD"])
         return source_dir
     run(
         [
