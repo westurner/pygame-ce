@@ -1382,11 +1382,17 @@ static PyObject *
 window_get_sdl_window_pointer(pgWindowObject *self, PyObject *_null)
 {
     (void)_null;
+#if !defined(PYGAME_SDL3WEBGPU)
+    PyErr_SetString(PyExc_NotImplementedError,
+                    "SDL window pointers require WebGPU support");
+    return NULL;
+#else
     if (!self->_win) {
         PyErr_SetString(PyExc_RuntimeError, "Window has been destroyed");
         return NULL;
     }
     return PyLong_FromVoidPtr((void *)self->_win);
+#endif
 }
 
 static PyObject *
