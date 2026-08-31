@@ -17,7 +17,8 @@ pygame = py.extension_module(
     base_files + cython_files + webgpu_sources,
     c_args: ['-DBUILD_STATIC=1'],
     dependencies: pg_base_deps + [sdl_image_dep, sdl_mixer_dep, sdl_ttf_dep,
-                                  freetype_dep, webgpu_dep],
+                                  freetype_dep] +
+                 (webgpu_dep.found() ? [webgpu_dep] : []),
     install: true,
     subdir: pg,
 )

@@ -163,6 +163,18 @@ with open(locals_file, "w") as f:
 
     f.write("__all__ = " + fmt_list(pygame.locals.__all__))
 
+# write constants.pyi file
+constants_file = pathlib.Path(__file__).parent / "pygame" / "constants.pyi"
+with open(constants_file, "w") as f:
+    f.write(info_header)
+    f.write("\n")
+
+    for element in get_all(pygame.constants):
+        constant_type = getattr(pygame.constants, element).__class__.__name__
+        f.write(f"{element}: {constant_type}\n")
+
+    f.write("__all__ = " + fmt_list(pygame.constants.__all__))
+
 # copy typing.py to typing.pyi for type checkers
 typing_py_file = pathlib.Path(__file__).parent.parent.parent / "src_py" / "typing.py"
 typing_stub_file = pathlib.Path(__file__).parent / "pygame" / "typing.pyi"

@@ -156,8 +156,8 @@ jobs:
         runtime_pattern = re.compile(r'\.(?:dll|dylib|so)(?:\.\d+(?:\.\d+)*)?$', re.IGNORECASE)
         assert not any(
           runtime_pattern.search(name) and name.rsplit('/', 1)[-1].lower().startswith(('sdl2', 'libsdl2'))
-          for name in names),
-          'SDL2 runtime artifact found in SDL3 wheel';
+          for name in names
+        ), 'SDL2 runtime artifact found in SDL3 wheel'
         print(f'inspected {wheel_path[0]}')
         print('\n'.join(name for name in names if 'SDL3' in name or 'pygame' in name))
         PY

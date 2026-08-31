@@ -5,10 +5,19 @@
 static void *
 pg_pointer_from_object(PyObject *object)
 {
-    if (PyCapsule_CheckExact(object)) {
-        return PyCapsule_GetPointer(object, NULL);
-    }
     return PyLong_AsVoidPtr(object);
+}
+
+static WGPUInstance
+pg_wgpu_instance_from_object(PyObject *object)
+{
+    if (!PyCapsule_CheckExact(object) ||
+        !PyCapsule_IsValid(object, "WGPUInstance")) {
+        PyErr_SetString(PyExc_TypeError,
+                        "instance must be a WGPUInstance capsule");
+        return NULL;
+    }
+    return (WGPUInstance)PyCapsule_GetPointer(object, "WGPUInstance");
 }
 
 static PyObject *
@@ -27,7 +36,7 @@ pg_sdl3webgpu_get_surface(PyObject *self, PyObject *args)
         return NULL;
     }
 
-    instance = (WGPUInstance)pg_pointer_from_object(instance_object);
+    instance = pg_wgpu_instance_from_object(instance_object);
     if (PyErr_Occurred()) {
         return NULL;
     }
