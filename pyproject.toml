@@ -103,28 +103,25 @@ setup-args = [
 
 [tool.cibuildwheel.pyodide]
 build = "cp313-*"  # build only for the latest python version.
-environment = { SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="disk", PYGAME_EMSCRIPTEN_SDL_ROOT="/tmp/pygame-sdl3-pyodide" }
+environment = { SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="disk" }
 
 # EMSDK path is hardcoded here, and has to be manually kept updated with updates
 # to cibuildwheel and/or pyodide.
 before-build = """
 sed -i 's/var SUPPORT_LONGJMP *= *[^;]*;/var SUPPORT_LONGJMP = "wasm";/' \
   /home/runner/.cache/cibuildwheel/pyodide-build-0.39.0/0.29.4/emsdk/upstream/emscripten/src/settings.js &&
-python buildconfig/build_emscripten_sdl3.py \
-  --prefix /tmp/pygame-sdl3-pyodide \
-  --source-root "$GITHUB_WORKSPACE/_sdl" \
-  --build-root /tmp/pygame-sdl3-pyodide-build \
-  --emsdk-root /home/runner/.cache/cibuildwheel/pyodide-build-0.39.0/0.29.4/emsdk
+embuilder --pic --force build \
+  sdl2 libhtml5 sdl2_ttf 'sdl2_mixer:formats=ogg,mp3,mod,mid' \
+  'sdl2_image:formats=bmp,gif,jpg,lbm,pcx,png,pnm,qoi,svg,tga,xcf,xpm,xv'
 """
-test-command = "python -c 'import pygame; assert pygame.get_sdl_version()[0] == 3'"
+test-command = "python -c 'import pygame; assert pygame.get_sdl_version()[0] == 2'"
 
 [tool.cibuildwheel.pyodide.config-settings]
 setup-args = [
     "-Derror_on_warns=true",
     "-Dvsenv=true",
     "-Derror_docs_missing=true",
-    "-Dsdl_api=3",
-    "-Demscripten_sdl_root=/tmp/pygame-sdl3-pyodide",
+    "-Dsdl_api=2",
 ]
 
 # cibuildwheel 4.0 now uses delvewheel to try to fix up Windows wheels with DLLs, which fails
