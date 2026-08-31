@@ -1,4 +1,4 @@
-name: Build WASM (Emscripten)
+name: Build WASM
 
 # Run CI only on changes to main branch, or any PR to main. Do not run CI on
 # any other branch. Also, skip any non-source changes from running on CI
@@ -40,7 +40,7 @@ permissions:
 
 jobs:
   build-pygbag:
-    name: SDL2 WASM Pygbag
+    name: SDL2 Pygbag
     runs-on: ubuntu-22.04
     env:
       # pin SDK version to the latest, update manually
@@ -60,18 +60,18 @@ jobs:
         curl -sL --retry 5 https://github.com/pygame-web/python-wasm-sdk/releases/download/$SDK_VERSION/$SDK_ARCHIVE | tar xvP --use-compress-program=lz4
       working-directory: /opt
 
-    - name: Build SDL2 WASM Pygbag
+    - name: Build SDL2 Pygbag
       run: ${SDKROOT}/python3-wasm dev.py build --wheel
 
     # Upload the generated files under github actions assets section
-    - name: Upload SDL2 WASM Pygbag dist
+    - name: Upload SDL2 Pygbag dist
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
       with:
         name: pygame-wasm-dist
         path: ./dist/*
 
   build-pyodide-sdl2:
-    name: SDL2 WASM Pyodide
+    name: SDL2 Pyodide
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,19 +79,19 @@ jobs:
         persist-credentials: false
         submodules: recursive
 
-    - name: Build SDL2 WASM Pyodide
+    - name: Build SDL2 Pyodide
       uses: pypa/cibuildwheel@1828c10ab37f080699c7b81cea34097c684a7074 # v4.2.0
       env:
         CIBW_PLATFORM: pyodide
 
-    - name: Upload SDL2 WASM Pyodide wheels
+    - name: Upload SDL2 Pyodide wheels
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
       with:
         name: pyodide-wheels
         path: wheelhouse/*.whl
 
   build-pygbag-sdl3:
-    name: SDL3 WASM Pygbag
+    name: SDL3 Pygbag
     runs-on: ubuntu-22.04
     env:
       SDK_VERSION: 3.1.61.12bi
@@ -121,24 +121,24 @@ jobs:
           --build-root "$SDL3_BUILD_ROOT" \
           --emsdk-root "$SDKROOT/emsdk"
 
-    - name: Build SDL3 WASM Pygbag
+    - name: Build SDL3 Pygbag
       env:
         PYGAME_EMSCRIPTEN_SDL_ROOT: ${{ runner.temp }}/pygame-sdl3
       run: ${SDKROOT}/python3-wasm dev.py build --sdl3 --wheel
 
-    - name: Inspect SDL3 WASM Pygbag wheel
+    - name: Inspect SDL3 Pygbag wheel
       run: |
         unzip -l dist/*.whl | tee wheel-contents.txt
         ! grep -E 'SDL2|libSDL2' wheel-contents.txt
 
-    - name: Upload SDL3 WASM Pygbag dist
+    - name: Upload SDL3 Pygbag dist
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
       with:
         name: pygame-sdl3-wasm-dist
         path: ./dist/*
 
   build-pyodide-sdl3:
-    name: SDL3 WASM Pyodide
+    name: SDL3 Pyodide
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -146,7 +146,7 @@ jobs:
         persist-credentials: false
         submodules: recursive
 
-    - name: Build SDL3 WASM Pyodide
+    - name: Build SDL3 Pyodide
       uses: pypa/cibuildwheel@1828c10ab37f080699c7b81cea34097c684a7074 # v4.2.0
       env:
         CIBW_PLATFORM: pyodide
@@ -167,7 +167,7 @@ jobs:
         CIBW_TEST_COMMAND_PYODIDE: >-
           python -c 'import pygame; assert pygame.get_sdl_version()[0] == 3'
 
-    - name: Upload SDL3 WASM Pyodide wheels
+    - name: Upload SDL3 Pyodide wheels
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
       with:
         name: pyodide-sdl3-wheels
