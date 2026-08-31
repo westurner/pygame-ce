@@ -129,8 +129,20 @@ jobs:
 
     - name: Inspect SDL3 Pygbag wheel
       run: |
-        unzip -l dist/*.whl | tee wheel-contents.txt
+        wheel=$(find dist -name '*.whl' -print -quit)
+        unzip -l "$wheel" | tee wheel-contents.txt
         ! grep -E 'SDL2|libSDL2' wheel-contents.txt
+        mkdir -p wheel-check
+        unzip -q "$wheel" 'pygame/*.so' -d wheel-check
+        extensions=$(find wheel-check -name '*.so' -print)
+        test -n "$extensions"
+        wasm_objdump="$SDKROOT/devices/x86_64/usr/bin/wasm-objdump"
+        for extension in $extensions; do
+          python3 -c 'from pathlib import Path; import sys; assert Path(sys.argv[1]).read_bytes()[:4] == b"\\x00asm"' "$extension"
+          module_name=$(basename "$extension" | sed -E 's/^([^.]*)\..*/\1/')
+          "$wasm_objdump" -x "$extension" > "$extension.exports"
+          grep -q -- "-> \"PyInit_${module_name}\"" "$extension.exports"
+        done
 
     - name: Upload SDL3 Pygbag dist
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
